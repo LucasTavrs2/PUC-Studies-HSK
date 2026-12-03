@@ -1,0 +1,14 @@
+{% extends "estudo/base.html" %}
+{% block title %}Trocar senha · Estudo HSK{% endblock %}
+{% block bandclass %} slim{% endblock %}
+{% block hero %}<h1>Trocar senha</h1>{% endblock %}
+{% block content %}
+<form method="post" class="formbox" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "estudo/_campo.html" with f=form.old_password %}
+  {% include "estudo/_campo.html" with f=form.new_password1 %}
+  {% include "estudo/_campo.html" with f=form.new_password2 %}
+  <div class="form-actions"><button class="btn main" type="submit">Trocar senha</button><a href="{% url 'conta' %}">Voltar</a></div>
+</form>
+{% endblock %}

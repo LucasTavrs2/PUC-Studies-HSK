@@ -1,0 +1,16 @@
+{% extends "estudo/base.html" %}
+{% block title %}Minha conta · Estudo HSK{% endblock %}
+{% block bandclass %} slim{% endblock %}
+{% block hero %}<h1>Minha conta</h1><p>Usuário: <b>{{ user.get_username }}</b></p>{% endblock %}
+{% block content %}
+<form method="post" class="formbox" novalidate>
+  {% csrf_token %}
+  {% include "estudo/_turma.html" with f=form.nivel %}
+  {% include "estudo/_campo.html" with f=form.first_name %}
+  <div class="form-actions">
+    <button class="btn main" type="submit">Salvar</button>
+    <a class="btn line" href="{% url 'senha' %}">Trocar senha</a>
+  </div>
+  <p class="note">O progresso de cada nível fica guardado separado. Se você mudar de turma e depois voltar, o que fez antes continua lá.{% if prontos|length > 1 %} Para revisar outro nível sem mudar de turma:{% for codigo, n in prontos %} <a href="{% url 'estudar_nivel' codigo %}">{{ n.nome }}</a>{% if not forloop.last %} ·{% endif %}{% endfor %}.{% endif %}</p>
+</form>
+{% endblock %}
