@@ -1,5 +1,0 @@
-Django>=5.2,<5.3
-gunicorn>=23,<24
-whitenoise>=6.9,<7
-dj-database-url>=2.3,<4
-psycopg[binary]>=3.2.10,<4

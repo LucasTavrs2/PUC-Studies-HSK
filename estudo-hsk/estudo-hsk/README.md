@@ -2,8 +2,11 @@
 
 Site de estudo para as turmas de HSK 1, 2 e 3: cada pessoa cria uma conta, escolhe a turma e encontra flashcards com cor por tom, gramática, exercícios, simulado, vídeos e um plano até a prova. O progresso fica salvo na conta, no celular e no computador.
 
-- **HSK 2**: material completo.
-- **HSK 1 e HSK 3**: aparecem como "em preparação" até os arquivos de conteúdo entrarem (veja [Colocar um nível novo no ar](#colocar-um-nível-novo-no-ar)).
+- **HSK 1**: as 300 palavras da lista oficial do novo HSK 1, 27 explicações de gramática, exercícios e simulado no formato novo (40 itens).
+- **HSK 2**: feito a partir das anotações de aula da turma e do 新HSK教程 2, mais a lista oficial; simulado no formato novo (60 itens).
+- **HSK 3**: as 500 palavras novas da lista oficial do novo HSK 3, 36 explicações de gramática, exercícios e simulado no formato novo (70 itens).
+
+O vocabulário e a gramática do HSK 1 e do HSK 3 seguem o programa oficial (《HSK考试大纲》, CLEC, publicado em 11/2025, válido a partir de 07/2026). Os exemplos e as traduções são próprios. Se o professor de vocês seguir outra ordem, dá para ajustar os arquivos de conteúdo (veja [Editar o conteúdo](#editar-o-conteúdo)).
 
 Feito com Django + PostgreSQL, pronto para o Render.
 
@@ -72,10 +75,12 @@ Entre em `https://SEU-SITE.onrender.com/admin/` com o usuário e a senha de admi
 
 ## Editar o conteúdo
 
-Todo o conteúdo do HSK 2 está em um único arquivo:
+O conteúdo de cada nível está em um único arquivo:
 
 ```
+estudo/static/estudo/dados/hsk1.js
 estudo/static/estudo/dados/hsk2.js
+estudo/static/estudo/dados/hsk3.js
 ```
 
 Dá para editar direto no site do GitHub (abra o arquivo e clique no lápis). As partes principais:
@@ -87,20 +92,20 @@ Dá para editar direto no site do GitHub (abra o arquivo e clique no lápis). As
 | `LICOES`, `GRAMATICA` | os pontos de gramática, lição por lição |
 | `LISTAS`, `TRADUCAO`, `PREENCHER`, `ORDENAR`, `LEITURA`, `DIALOGOS`... | os exercícios |
 | `VIDEOS` | as vídeo-aulas |
-| `PLANO` | o plano de estudo dia a dia até a prova |
+| `PLANO` | o plano de estudo dia a dia até a prova (no HSK 1 e 3, contado a partir da data da prova) |
+| `CURSO`, `HUB`, `SIM` | baralhos, telas de exercício e partes do simulado do nível |
 
 O pinyin precisa ter os acentos dos tons (ā á ǎ à): é deles que sai a cor de cada caractere.
 
-Se acrescentar palavras com caracteres novos, a folha de escrita mostra o quadro vazio para esses caracteres até eles entrarem no arquivo de traços (`estudo/static/estudo/tracos/hsk2.json`, dados do projeto [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)).
+Se acrescentar palavras com caracteres novos, a folha de escrita mostra o quadro vazio para esses caracteres até eles entrarem no arquivo de traços do nível (`estudo/static/estudo/tracos/hsk1.json`, `hsk2.json`, `hsk3.json`, dados do projeto [Make Me a Hanzi](https://github.com/skishore/makemeahanzi)).
+
+A data da prova vem marcada como 10/12/2026 nos três níveis. Cada pessoa pode trocar a sua na aba **Plano**; para mudar o padrão de uma turma inteira, troque `prova` dentro de `CURSO` no arquivo do nível.
 
 ---
 
-## Colocar um nível novo no ar
+## Tirar um nível do ar (ou colocar um novo)
 
-1. Ponha o conteúdo em `estudo/static/estudo/dados/hsk1.js` (ou `hsk3.js`), com a mesma estrutura do `hsk2.js`.
-2. Ponha os traços em `estudo/static/estudo/tracos/hsk1.json` (ou `hsk3.json`).
-3. Em `estudo/niveis.py`, mude `"pronto": False` para `"pronto": True` no nível e ajuste os textos.
-4. Commit e push. Quem já tinha escolhido essa turma passa a ver o material na hora.
+Em `estudo/niveis.py`, cada nível tem `"pronto": True`. Mudando para `False`, quem é daquela turma vê a página "material em preparação" até você voltar para `True`. Um nível novo (HSK 4, por exemplo) precisa do arquivo de conteúdo em `dados/`, do arquivo de traços em `tracos/` e de uma entrada nova em `niveis.py`.
 
 ---
 

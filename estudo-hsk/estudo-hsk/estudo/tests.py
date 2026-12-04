@@ -42,9 +42,24 @@ class CadastroELogin(TestCase):
         self.assertContains(r, 'id="app-config"')
 
     def test_turma_em_preparacao(self):
+        from unittest import mock
+
+        from . import niveis
+
         self.cadastrar(nivel="1")
-        r = self.client.get(reverse("estudar"))
+        falso = {k: dict(v) for k, v in niveis.NIVEIS.items()}
+        falso["1"]["pronto"] = False
+        with mock.patch.dict(niveis.NIVEIS, falso):
+            r = self.client.get(reverse("estudar"))
         self.assertContains(r, "sendo preparado")
+
+    def test_todas_as_turmas_abrem(self):
+        for codigo in ("1", "2", "3"):
+            self.cadastrar(nome=f"aluno{codigo}", nivel=codigo)
+            r = self.client.get(reverse("estudar"))
+            self.assertContains(r, f"Revisão HSK {codigo}")
+            self.assertContains(r, f"dados/hsk{codigo}.js")
+            self.client.logout()
 
     def test_precisa_login(self):
         r = self.client.get(reverse("estudar"))

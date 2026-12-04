@@ -87,8 +87,8 @@
 
   <!-- GRAMMAR -->
   <section class="view" id="v-gramatica" aria-label="Gramática" hidden>
-    <div class="vhead"><div><h2>Gramática, lição por lição</h2>
-      <p>Cada ponto traz a regra, exemplos com áudio e o erro mais comum. <span class="tag book">do livro</span> marca o que não aparece nas anotações de aula: confira no livro.</p></div></div>
+    <div class="vhead"><div><h2>{{ n.gram_titulo }}</h2>
+      <p>{{ n.gram_intro|safe }}</p></div></div>
     <div class="g-wrap"><nav class="g-nav" id="gnav" aria-label="Lições"></nav><div id="glist"></div></div>
   </section>
 
@@ -96,7 +96,7 @@
   <section class="view" id="v-exercicios" aria-label="Exercícios" hidden>
     <div id="x-hub">
       <div class="vhead"><div><h2>Exercícios no formato da prova</h2>
-        <p>Audição, leitura e escrita como no novo HSK 2, mais as listas no estilo da professora. Os de escolha são corrigidos na hora; nos de escrever, escreva no papel (ou no quadriculado) e confira.</p></div>
+        <p>{{ n.ex_intro }} Os de escolha são corrigidos na hora; nos de escrever, escreva no papel (ou no quadriculado) e confira.</p></div>
         <label class="tog"><input type="checkbox" id="t-py" checked> Mostrar pinyin nas frases</label></div>
       <div id="xsecs"></div>
     </div>
@@ -127,7 +127,7 @@
 </div></main>
 
 <footer class="gut"><div class="in">
-  <p>Vocabulário: anotações de aula da turma (aulas 1 a 26), mais a lista oficial do novo HSK 2 (2025) para o que ficou de fora. Gramática organizada pelas lições do 新HSK教程 2 (FLTRP, 2026).</p>
+  <p>{{ n.rodape }}</p>
   <p>O áudio usa a voz chinesa do seu aparelho. Se ficar mudo, instale a voz "Chinês (China)" nas configurações de fala do sistema. Ordem dos traços: Hanzi Writer, com dados do projeto Make Me a Hanzi.</p>
 </div></footer>
 

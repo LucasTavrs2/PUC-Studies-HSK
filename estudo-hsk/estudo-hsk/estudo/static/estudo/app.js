@@ -57,7 +57,7 @@ function speakDialog(lines,q){if(!hasTTS){speak('');return}speechSynthesis.cance
 /* ================= state & sync ================= */
 const APP=(()=>{try{return JSON.parse(document.getElementById('app-config').textContent)||{}}catch(e){return {}}})();
 const KEY='hsk'+(APP.nivel||'2')+'-u'+(APP.uid||0)+'-v1';
-const S={cards:{},ex:{},plan:{},exam:{d:'2026-12-10',t:0},prefs:{deck:'1',mode:'ler',tones:true,py:true,slow:false,auto:true}};
+const S={cards:{},ex:{},plan:{},exam:{d:CURSO.prova,t:0},prefs:{deck:CURSO.deckPadrao,mode:'ler',tones:true,py:true,slow:false,auto:true}};
 function mergeInto(dst,src){
   if(!src||typeof src!=='object')return false;let ch=false;
   for(const k of ['cards','ex','plan']){const a=dst[k],b=src[k];if(!b||typeof b!=='object')continue;
@@ -129,13 +129,14 @@ function initSync(){
 }
 
 /* ================= words & decks ================= */
-const LMAP={a1:1,a2:1,a4:1,a5:1,a6:2,a7:2,a9:3,a10:3,af:3,a12:3,a13:3,a14:4,a15:4,a16:4,a18:5,a19:5,a20:6,a21:6,a23:7,a24:7,a26:'num',h1:'h1',of:'of',dd:'dd'};
 const GMAP=Object.fromEntries(GRUPOS.map(g=>[g.id,g]));
-const W=PALAVRAS.map((w,i)=>Object.assign({},w,{i,les:LMAP[w.g]}));
+const GD=CURSO.grupoDeck||{};
+const W=PALAVRAS.map((w,i)=>Object.assign({},w,{i,les:(w.g in GD)?GD[w.g]:w.g}));
 const BYH=new Map(W.map(w=>[w.h,w]));
-const inCourse=w=>typeof w.les==='number'||w.les==='num'||w.les==='h1';
-const pyOf=x=>(BYH.get(x)||{}).p||OPY[x]||'';
-const DECK_CHIPS=[['all','Todas das aulas'],['1','Lição 1'],['2','Lição 2'],['3','Lição 3'],['4','Lição 4'],['5','Lição 5'],['6','Lição 6'],['7','Lição 7'],['num','Números e tempo'],['h1','Revisão HSK 1'],['of','Lista oficial'],['dd','Dia a dia'],['errei','Errei']];
+const FORA=new Set((CURSO.fora||[]).map(String));
+const inCourse=w=>!FORA.has(String(w.les));
+const pyOf=x=>(BYH.get(x)||{}).p||(typeof OPY!=='undefined'&&OPY[x])||'';
+const DECK_CHIPS=CURSO.decks;
 function deckFilter(k){
   if(k==='all')return inCourse;
   if(k==='errei')return w=>{const c=S.cards[w.h];return !!c&&(c.r===0||c.r===1)};
@@ -143,8 +144,9 @@ function deckFilter(k){
 }
 function deckTitle(k){
   const chip=DECK_CHIPS.find(c=>c[0]===k);if(chip)return chip[1];
-  const parts=String(k).split('+'),ls=parts.filter(p=>/^\d$/.test(p));
-  return (ls.length>1?'Lições '+ls.join(' e '):'Lição '+ls.join(''))+(parts.includes('num')?' + números e tempo':'');
+  const parts=String(k).split('+'),ls=parts.filter(p=>/^\d+$/.test(p)),rest=parts.filter(p=>!/^\d+$/.test(p));
+  const a=ls.length?(ls.length>1?CURSO.unidades+' '+ls.join(' e '):CURSO.unidade+' '+ls[0]):'';
+  return [a,...rest.map(p=>{const c=DECK_CHIPS.find(x=>x[0]===p);return c?c[1]:p})].filter(Boolean).join(' + ');
 }
 const deckWords=()=>W.filter(deckFilter(S.prefs.deck));
 function status(w){const c=S.cards[w.h];if(!c||!c.s)return 'new';if(c.b>=3)return 'ok';return c.r===0?'bad':'mid'}
@@ -164,7 +166,10 @@ function rel(ts){const d=ts-Date.now();if(d<60*MIN)return 'em '+Math.max(1,Math.
 const WD=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const pad=n=>String(n).padStart(2,'0');
 function todayISO(){const n=new Date();return `${n.getFullYear()}-${pad(n.getMonth()+1)}-${pad(n.getDate())}`}
-const examDate=()=>S.exam.d||'2026-12-10';
+const examDate=()=>S.exam.d||CURSO.prova;
+function addDays(iso,n){const [y,m,d]=iso.split('-').map(Number);const t=new Date(y,m-1,d+n);return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`}
+/* plano com datas fixas (d) ou contadas a partir da prova (o = dias antes) */
+const planDays=()=>PLANO.map(p=>p.d?Object.assign({k:p.d},p):Object.assign({},p,{d:addDays(examDate(),-p.o),k:'o'+p.o}));
 function dayDiff(iso){const [y,m,d]=iso.split('-').map(Number);const t=new Date(y,m-1,d),n=new Date();return Math.round((t-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/DAY)}
 function fmtDay(iso){const [y,m,d]=iso.split('-').map(Number);const t=new Date(y,m-1,d);return `${WD[t.getDay()]}, ${pad(d)}/${pad(m)}`}
 function renderHeader(){
@@ -174,8 +179,8 @@ function renderHeader(){
   else if(n===1){N.textContent='1';L.textContent='dia: a prova é amanhã'}
   else if(n===0){N.textContent='今天';L.textContent='a prova é hoje. 加油！'}
   else{N.textContent='✓';L.textContent='a prova já passou'}
-  const iso=todayISO(),day=PLANO.find(p=>p.d===iso),el=$('today');
-  if(day){const done=day.it.filter((_,i)=>S.plan[iso+':'+i]&&S.plan[iso+':'+i].v).length;
+  const iso=todayISO(),day=planDays().find(p=>p.d===iso),el=$('today');
+  if(day){const done=day.it.filter((_,i)=>S.plan[day.k+':'+i]&&S.plan[day.k+':'+i].v).length;
     el.innerHTML=`<span>Hoje:</span> <b>${esc(day.t)}</b> <span>· ${done} de ${day.it.length} feitos</span> <a href="#plano">ver o plano →</a>`}
   else el.innerHTML=`<a href="#plano">Plano de estudo →</a>`;
 }
@@ -226,7 +231,7 @@ function picHTML(w,big){
 const sayBtn=(t,cls)=>`<button type="button" class="say ${cls||'sm'}" data-say="${esc(t)}" aria-label="Ouvir">${SPK}</button>`;
 function exampleHTML(x){return `<div class="exline">${sayBtn(x[0])}<div><div class="zh">${tones(x[0],x[1])}</div><div class="p">${tonePy(x[1])}</div><div class="t">${esc(x[2])}</div></div></div>`}
 function topHTML(w){
-  const g=GMAP[w.g],les=typeof w.les==='number'?'Lição '+w.les+' · ':'';
+  const g=GMAP[w.g],les=typeof w.les==='number'?CURSO.unidade+' '+w.les+' · ':'';
   return `<div class="ctop"><span>${esc(les+g.t)}${w.c?' <span class="tag book">complemento</span>':''}${w.g==='of'?' <span class="tag book">lista oficial</span>':''}</span><span>${Q.length} na fila</span></div>`;
 }
 function frontHTML(w){
@@ -382,12 +387,13 @@ function cellHTML(t,py){
   return esc(t);
 }
 function videoRows(list){return list.map(v=>`<a class="vid" href="${esc(v.u)}" target="_blank" rel="noopener"><span class="lang ${esc(v.l)}">${esc(v.l)}</span><span><span class="vt">${esc(v.t)}</span><br><span class="vc">${esc(v.c)}${v.d?' · '+esc(v.d):''}</span></span><span class="go">YouTube ↗</span></a>`).join('')}
+function fonteTag(s){const f=(CURSO.fontes||{})[s];return f?`<span class="tag${f[0]?' book':''}">${esc(f[1])}</span>`:''}
 function gboxHTML(g){
   const vids=VIDEOS.filter(v=>v.g.includes(g.id));
   const tb=g.tb?`<div class="tbl"><table>${g.tb.map(r=>{const say=[r[0],r[2],r[1]].find(x=>x&&pureZh(x));const c1py=/\p{Script=Han}/u.test(r[0])&&!/\p{Script=Han}/u.test(r[1])?r[1]:'';
       return `<tr><td>${cellHTML(r[0],c1py)}${say?' '+sayBtn(say):''}</td><td class="${/\p{Script=Han}/u.test(r[1])?'hz':'py'}">${/\p{Script=Han}/u.test(r[1])?esc(r[1]):tonePy(r[1])}</td><td${pureZh(r[2])?' class="hz" style="font-size:18px"':''}>${esc(r[2])}</td></tr>`}).join('')}</table></div>`:'';
   return `<article class="gbox" id="gp-${esc(g.id)}">
-    <h3><span class="hz">${esc(g.zh)}</span><span>${esc(g.t.startsWith(g.zh)?g.t.slice(g.zh.length).replace(/^[:：\s]+/,''):g.t)}</span>${g.src==='l'?'<span class="tag book">do livro</span>':'<span class="tag">nas suas anotações</span>'}</h3>
+    <h3><span class="hz">${esc(g.zh)}</span><span>${esc(g.t.startsWith(g.zh)?g.t.slice(g.zh.length).replace(/^[:：\s]+/,''):g.t)}</span>${fonteTag(g.src)}</h3>
     <p class="r">${esc(g.r)}</p>
     ${g.f?`<div class="form">${g.f.map(x=>`<code>${esc(x)}</code>`).join('')}</div>`:''}
     ${g.b?`<ul>${g.b.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
@@ -399,9 +405,9 @@ function gboxHTML(g){
 }
 function renderGram(){
   gramDone=true;
-  $('gnav').innerHTML=LICOES.map(l=>`<a href="#gramatica" data-gl="${l.n}">Lição ${l.n}<span>${esc(l.zh)}</span></a>`).join('');
+  $('gnav').innerHTML=LICOES.map(l=>`<a href="#gramatica" data-gl="${l.n}">${esc(CURSO.unidade)} ${l.n}<span>${esc(l.zh)}</span></a>`).join('');
   $('glist').innerHTML=LICOES.map(l=>{const gs=GRAMATICA.filter(g=>g.l===l.n);
-    return `<section class="lesson" id="gl-${l.n}"><header><span class="ln">Lição ${l.n}</span><span class="zh">${esc(l.zh)}</span><span class="pt">${esc(l.pt)}${l.n===8?' · revisão de 比, 最, 正在, datas e horas; a Lição 8 começa com comparações':''}</span></header>${gs.map(gboxHTML).join('')}</section>`}).join('');
+    return `<section class="lesson" id="gl-${l.n}"><header><span class="ln">${esc(CURSO.unidade)} ${l.n}</span><span class="zh">${esc(l.zh)}</span><span class="pt">${esc(l.pt)}${l.nota?' · '+esc(l.nota):''}</span></header>${gs.map(gboxHTML).join('')}</section>`}).join('');
 }
 $('gnav').addEventListener('click',e=>{const a=e.target.closest('[data-gl]');if(!a)return;e.preventDefault();const s=$('gl-'+a.dataset.gl);if(s)s.scrollIntoView({behavior:'smooth',block:'start'})});
 
@@ -409,7 +415,7 @@ $('gnav').addEventListener('click',e=>{const a=e.target.closest('[data-gl]');if(
 function renderVideos(){
   vidDone=true;const groups=[];
   VIDEO_TEMAS.filter(t=>t.id==='v-prova').forEach(t=>groups.push({id:t.id,t:t.t,s:t.s,v:VIDEOS.filter(v=>v.g.includes(t.id))}));
-  GRAMATICA.forEach(g=>{const v=VIDEOS.filter(x=>x.g[0]===g.id);if(v.length)groups.push({id:'vg-'+g.id,t:`${g.zh} · ${g.t}`,s:'Lição '+g.l,v})});
+  GRAMATICA.forEach(g=>{const v=VIDEOS.filter(x=>x.g[0]===g.id);if(v.length)groups.push({id:'vg-'+g.id,t:`${g.zh} · ${g.t}`,s:CURSO.unidade+' '+g.l,v})});
   VIDEO_TEMAS.filter(t=>t.id!=='v-prova').forEach(t=>groups.push({id:t.id,t:t.t,s:t.s,v:VIDEOS.filter(v=>v.g.includes(t.id))}));
   $('vlist').innerHTML=`<div class="vgroups">${groups.map(g=>`<div class="vgroup" id="${esc(g.id)}"><h3>${esc(g.t)}</h3><p>${esc(g.s)}</p><div class="vlist">${videoRows(g.v)}</div></div>`).join('')}</div>`;
 }
@@ -423,15 +429,21 @@ const dlgTrans=(d,q,qp)=>`<div class="dlg">${d.map(l=>`<div class="ln"><b>${l[0]
 const optZh=x=>`<span><span class="hz">${esc(x)}</span>${PYON()&&pyOf(x)?`<br><small style="color:var(--muted)">${esc(pyOf(x))}</small>`:''}</span>`;
 const pic=e=>`<span class="pic">${e}</span>`;
 function bigPic(w){return `<div style="display:flex;justify-content:center;margin:4px 0">${picHTML(w,true)}</div>`}
-const PIC_EXCL=new Set(['等','网上','外国','错','觉得','东西','颜色','快','慢','快乐','不错','比赛','瓶','头发','手指','起床','旅游','饿','生日','打开','画','乒乓球','教室','坐下']);
+const PIC_EXCL=new Set(CURSO.picExcl||[]);
 const PICS=W.filter(w=>inCourse(w)&&(w.e||w.sw)&&!PIC_EXCL.has(w.h));
 const zhSum=(zh,py)=>`<span class="zh">${tones(zh,py)}</span> <span style="color:var(--muted)">${esc(py)}</span>`;
 
 const MK={
   'aud-frase':n=>sample(FRASE_IMG,n||8).map(f=>{const opts=shuffle([f.e,...sample(FRASE_IMG.filter(x=>x.e!==f.e),2).map(x=>x.e)]);
     return {type:'mc',ins:'<span class="hz">听录音，选择对应的图片。</span> Ouça a frase e escolha a figura.',prompt:playBig,audio:()=>speak(f.s),opts:opts.map(pic),a:opts.indexOf(f.e),cls:'pics',after:trans(f.s,f.p),sum:`${zhSum(f.s,f.p)} → ${f.e}`}}),
-  'aud-dlgimg':()=>{const ds=sample(DIALOGO_IMG,5),used=new Set(ds.map(d=>d.e));const pics=shuffle([...ds.map(d=>d.e),...sample(DIALOGO_IMG.map(f=>f.e).filter(e=>!used.has(e)),1)]);
-    return ds.map(d=>({type:'mc',ins:'<span class="hz">听对话，选择对应的图片。</span> Ouça o diálogo e escolha a figura (sobra uma).',prompt:playBig,audio:()=>speakDialog(d.d),opts:pics.map(pic),a:pics.indexOf(d.e),cls:'pics6',after:dlgTrans(d.d),sum:`${d.d.map(l=>esc(l[1])).join(' ')} → ${d.e}`}))},
+  'aud-dlgimg':n=>{const all=sample(DIALOGO_IMG,Math.min(n||10,DIALOGO_IMG.length)),out=[];
+    for(let i=0;i<all.length;i+=5){const ds=all.slice(i,i+5),used=new Set(ds.map(d=>d.e));const pics=shuffle([...ds.map(d=>d.e),...sample(DIALOGO_IMG.map(f=>f.e).filter(e=>!used.has(e)),1)]);
+      ds.forEach(d=>out.push({type:'mc',ins:'<span class="hz">听对话，选择对应的图片。</span> Ouça o diálogo e escolha a figura (sobra uma).',prompt:playBig,audio:()=>speakDialog(d.d),opts:pics.map(pic),a:pics.indexOf(d.e),cls:'pics6',after:dlgTrans(d.d),sum:`${d.d.map(l=>esc(l[1])).join(' ')} → ${d.e}`}))}
+    return out},
+  'aud-resp':n=>{const all=PARES.flatMap(s=>s.it);return sample(all,n||8).map(r=>{const opts=shuffle([r,...sample(all.filter(x=>x[2]!==r[2]),2)]);
+    return {type:'mc',ins:'<span class="hz">听句子，选择正确的回答。</span> Ouça a frase e escolha a resposta certa.',prompt:playBig,audio:()=>speak(r[0]),opts:opts.map(o=>`<span><span class="hz">${tones(o[2],o[3])}</span>${PYON()?`<br><small style="color:var(--muted)">${tonePy(o[3])}</small>`:''}</span>`),a:opts.indexOf(r),after:trans(r[0],r[1])+trans(r[2],r[3]),sum:`${zhSum(r[0],r[1])} → <span class="zh">${esc(r[2])}</span>`}})},
+  'aud-texto':n=>sample(ESCUTA,n||6).map(o=>({type:'mc',ins:'<span class="hz">听短文，回答问题。</span> Ouça o trecho e a pergunta (问), depois responda.',prompt:playBig,audio:()=>{speak(o.s);speak('问：'+o.q,{queue:true})},opts:o.o.map(optZh),a:o.a,after:trans(o.s,o.p)+`<div class="qzh" style="font-size:18px;margin-top:8px">问：${tones(o.q,o.qp)}</div>`,sum:`${zhSum(o.q,o.qp)} → <span class="zh">${esc(o.o[o.a])}</span>`})),
+  'frase-palavra':n=>sample(W.filter(w=>inCourse(w)&&w.x),n||5).map(w=>({type:'self',ins:'<span class="hz">用词造句。</span> Escreva uma frase com esta palavra (no papel).',prompt:`<div class="qzh" style="text-align:center;font-size:40px">${tones(w.h,w.p)}</div><div style="text-align:center">${tonePy(w.p)} · ${esc(w.t)}</div>`,answer:`<div class="kbd" style="margin-bottom:6px">Um exemplo de frase certa:</div>${trans(w.x[0],w.x[1],w.x[2])}`,sum:`${zhSum(w.h,w.p)}: <span class="zh">${esc(w.x[0])}</span>`})),
   'aud-dlg':n=>sample(DIALOGOS,n||8).map(d=>({type:'mc',ins:'<span class="hz">听对话，选择正确答案。</span> Ouça o diálogo e a pergunta (问), depois responda.',prompt:playBig,audio:()=>speakDialog(d.d,d.q),opts:d.o.map(optZh),a:d.a,after:dlgTrans(d.d,d.q,d.qp),sum:`${zhSum(d.q,d.qp)} → <span class="zh">${esc(d.o[d.a])}</span>`})),
   'tons':n=>{const pool=W.filter(w=>inCourse(w)&&!/[A-Z]/.test(w.p)&&[...w.h].filter(isHan).length<=3&&sylSpans(w.p).some(x=>sylTone(x.s)>0));
     return sample(pool,n||12).map(w=>{const sp=sylSpans(w.p),mk=sp.map((x,j)=>sylTone(x.s)>0?j:-1).filter(j=>j>=0);const opts=new Set([w.p]);let g=0;
@@ -441,7 +453,7 @@ const MK={
   'fig-certo':n=>sample(PICS,n||12).map(w=>{const match=Math.random()<.5,heard=match?w:sample(PICS.filter(x=>x.h!==w.h&&(x.e||x.sw)!==(w.e||w.sw)),1)[0];
     return {type:'mc',ins:'<span class="hz">听录音，判断对错。</span> A figura combina com o que você ouviu?',prompt:bigPic(w)+playBig,audio:()=>speak(heard.h),opts:['<span style="font-size:22px">✓</span>&nbsp;Combina','<span style="font-size:22px">✗</span>&nbsp;Não combina'],a:match?0:1,
       after:`Você ouviu <span class="zh">${tones(heard.h,heard.p)}</span> ${tonePy(heard.p)} (${esc(heard.t)}).${match?'':` A figura é <span class="zh">${tones(w.h,w.p)}</span> (${esc(w.t)}).`}`,sum:`ouviu ${zhSum(heard.h,heard.p)}; figura: ${esc(w.t)}`}}),
-  'ditado':n=>sample(W.filter(w=>inCourse(w)&&[...w.h].filter(isHan).length<=2&&!/[A-Z]/.test(w.p)),n||10).map(w=>({type:'self',ins:'Ditado de pinyin, como na Aula 1: ouça e escreva o pinyin com o tom (no papel).',prompt:playBig,audio:()=>speak(w.h),answer:`<div class="ansp">${tonePy(w.p)}</div><div class="ans">${tones(w.h,w.p)}</div><div>${esc(w.t)}</div>`,sum:zhSum(w.h,w.p)})),
+  'ditado':n=>sample(W.filter(w=>inCourse(w)&&[...w.h].filter(isHan).length<=2&&!/[A-Z]/.test(w.p)),n||10).map(w=>({type:'self',ins:'Ditado de pinyin'+(CURSO.ditado?', '+CURSO.ditado:'')+': ouça e escreva o pinyin com o tom (no papel).',prompt:playBig,audio:()=>speak(w.h),answer:`<div class="ansp">${tonePy(w.p)}</div><div class="ans">${tones(w.h,w.p)}</div><div>${esc(w.t)}</div>`,sum:zhSum(w.h,w.p)})),
   'lei-fig':()=>{const fs=sample(FRASE_IMG,5),used=new Set(fs.map(f=>f.e));const pics=shuffle([...fs.map(f=>f.e),...sample(FRASE_IMG.map(f=>f.e).filter(e=>!used.has(e)),1)]);
     return fs.map(f=>({type:'mc',ins:'<span class="hz">根据句子，选择对应的图片。</span> Leia a frase e escolha a figura (sobra uma).',prompt:zhLine(f.s,f.p),audio:null,opts:pics.map(pic),a:pics.indexOf(f.e),cls:'pics6',after:trans(f.s,f.p),sum:`${zhSum(f.s,f.p)} → ${f.e}`}))},
   'leitura':n=>sample(LEITURA,n||8).map(o=>({type:'mc',ins:'<span class="hz">阅读句子，回答问题。</span> Leia e responda a pergunta da ★.',prompt:zhLine(o.s,o.p)+`<div class="qzh" style="font-size:20px">★ ${tones(o.q,o.qp)}</div>`,opts:o.o.map(optZh),a:o.a,after:trans(o.s,o.p),sum:`${zhSum(o.q,o.qp)} → <span class="zh">${esc(o.o[o.a])}</span>`})),
@@ -468,33 +480,10 @@ TRADUCAO.forEach((set,k)=>{MK['trad-'+k]=()=>set.it.map(it=>set.dir==='zh'
   ?{type:'self',ins:'<span class="hz">翻译句子。</span> Traduza para o português.',prompt:zhLine(it.q,it.p),answer:`<div class="ansp">${esc(it.h)}</div><div class="kbd">${esc(it.d)}</div>`,sum:`${esc(it.q)} → ${esc(it.h)}`}
   :{type:'self',ins:'<span class="hz">翻译句子。</span> Traduza para o chinês (escreva no papel).',prompt:`<div class="qpt" style="font-size:21px">${esc(it.q)}</div>`,answer:`<div class="ans">${tones(it.h,it.p)}</div><div class="ansp">${tonePy(it.p)}</div><div class="kbd">Ponto-chave: ${esc(it.d)}</div>`,sum:`${esc(it.q)} → <span class="zh">${esc(it.h)}</span>`})});
 
-const HUB=[
-  {sec:'Audição',zh:'听力',s:'Na prova: frase → figura, diálogo → figura e diálogo + pergunta. Use fone de ouvido.',cards:[
-    {id:'aud-frase',t:'Ouça a frase e escolha a figura',s:'Parte 1 do novo HSK 2 · 8 frases'},
-    {id:'aud-dlgimg',t:'Ouça o diálogo e escolha a figura',s:'Parte 2 · 5 diálogos, 6 figuras'},
-    {id:'aud-dlg',t:'Ouça o diálogo e responda',s:'Parte 3 · 8 diálogos com pergunta'},
-    {id:'fig-certo',t:'A figura combina? ✓ ou ✗',s:'Marcar certo ou errado · 12 figuras'},
-    {id:'tons',t:'Tons: ouça e escolha o pinyin',s:'12 palavras do curso'},
-    {id:'ditado',t:'Ditado de pinyin',s:'Como na Aula 1 · 10 palavras'}]},
-  {sec:'Leitura',zh:'阅读',s:'Na prova: frase → figura, completar lacunas, pergunta e resposta, e a pergunta da ★.',cards:[
-    {id:'lei-fig',t:'Leia a frase e escolha a figura',s:'Parte 1 · 5 frases, 6 figuras'},
-    {id:'preencher',t:'Complete a frase (选词填空)',s:'Parte 2 · escolha o conjunto',sets:PREENCHER.map(p=>p.t)},
-    {id:'pares',t:'Pergunta ↔ resposta',s:'Parte 3 · ligue cada frase à resposta',sets:PARES.map(p=>p.t)},
-    {id:'leitura',t:'Leia e responda ★',s:'Parte 4 · 8 frases'},
-    {id:'texto',t:'Textos: leia e responda',s:'Responder perguntas sobre um texto curto',sets:TEXTOS.map(t=>t.t)},
-    {id:'ligar',t:'Ligue figura e hanzi',s:'Relacionar hanzi e pinyin a figuras · 12 pares'}]},
-  {sec:'Escrita',zh:'书写',s:'Na prova: escrever o caractere, completar caracteres, escrever hanzi e pinyin a partir de figuras, traduzir.',cards:[
-    {id:'lista',t:'Listas no estilo da professora',s:'根据中文或英文提示，写出拼音或汉字',sets:LISTAS.map(l=>l.t)},
-    {id:'trad',t:'Tradução',s:'翻译句子 · com as frases da professora',sets:TRADUCAO.map(t=>t.t)},
-    {id:'fig-escrever',t:'Veja a figura e escreva',s:'Hanzi e pinyin a partir da figura · 10'},
-    {id:'escrever',t:'Escreva o caractere do pinyin',s:'Escrita, parte 2 · 8 frases'},
-    {id:'componentes',t:'Complete o caractere',s:'Escrita, parte 1 · escolha o componente'},
-    {id:'ordenar',t:'Ordene as palavras',s:'连词成句 · 8 frases'}]}
-];
 function scoreTxt(id){const x=S.ex[id];return x?`Melhor: ${x.best}% · última: ${x.last}%`:'Ainda não feito'}
 function renderHub(){
   $('x-hub').hidden=false;$('x-run').hidden=true;
-  $('xsecs').innerHTML=HUB.map(h=>`<section class="xsec"><header><h3>${esc(h.sec)}</h3><span class="hz">${esc(h.zh)}</span><p>${esc(h.s)}</p></header><div class="xgrid">${h.cards.map(c=>c.sets
+  $('xsecs').innerHTML=HUB.map(h=>Object.assign({},h,{cards:h.cards.filter(c=>c.sets?c.sets.length:MK[c.id])})).filter(h=>h.cards.length).map(h=>`<section class="xsec"><header><h3>${esc(h.sec)}</h3><span class="hz">${esc(h.zh)}</span><p>${esc(h.s)}</p></header><div class="xgrid">${h.cards.map(c=>c.sets
     ?`<div class="xcard"><b>${esc(c.t)}</b><span>${esc(c.s)}</span><div class="chips" style="margin-top:4px">${c.sets.map((t,k)=>`<button type="button" class="chip" data-ex="${c.id}-${k}" title="${esc(scoreTxt(c.id+'-'+k))}">${esc(t)}${S.ex[c.id+'-'+k]?`<small>${S.ex[c.id+'-'+k].best}%</small>`:''}</button>`).join('')}</div></div>`
     :`<button type="button" class="xcard" data-ex="${c.id}"><b>${esc(c.t)}</b><span>${esc(c.s)}</span><span class="meta"><span>${esc(scoreTxt(c.id))}</span><span class="btn small">Começar</span></span></button>`).join('')}</div></section>`).join('')
     +`<p class="kbd"><label class="tog"><input type="checkbox" class="t-slow"${S.prefs.slow?' checked':''}> Áudio mais devagar</label></p>`;
@@ -597,34 +586,32 @@ function renderMatch(it,body,fbx,done){
 
 /* ================= mock exam ================= */
 function buildSim(){
-  const tag=(arr,sec)=>arr.map(x=>Object.assign(x,{sec}));
-  return [].concat(
-    tag(MK['aud-frase'](5),'Audição · parte 1 · frase → figura'),
-    tag(MK['aud-dlgimg'](),'Audição · parte 2 · diálogo → figura'),
-    tag(MK['aud-dlg'](5),'Audição · parte 3 · diálogo + pergunta'),
-    tag(MK['lei-fig'](),'Leitura · parte 1 · frase → figura'),
-    tag(MK['preencher-'+Math.floor(Math.random()*PREENCHER.length)](),'Leitura · parte 2 · completar'),
-    tag(MK['pares-'+Math.floor(Math.random()*PARES.length)](),'Leitura · parte 3 · pergunta e resposta'),
-    tag(MK['leitura'](5),'Leitura · parte 4 · ★'),
-    tag(MK['componentes'](5),'Escrita · parte 1 · componente'),
-    tag(MK['escrever'](5),'Escrita · parte 2 · escrever o caractere'));
+  const out=[];
+  SIM.partes.forEach(([id,n,label,max])=>{
+    let items=[];
+    if(id.endsWith('-*')){const base=id.slice(0,-1);shuffle(Object.keys(MK).filter(k=>k.startsWith(base))).slice(0,n).forEach(k=>items.push(...MK[k]()))}
+    else if(MK[id])items=MK[id](n);
+    if(max)items=items.slice(0,max);
+    items.forEach(x=>{x.sec=label;out.push(x)});
+  });
+  return out;
 }
 function renderSimIntro(){
   $('s-run').hidden=true;$('s-intro').hidden=false;const x=S.ex['simulado'];
-  $('s-intro').innerHTML=`<div class="vhead"><div><h2>Simulado HSK 2</h2><p>Nove partes no formato do novo HSK 2: 15 de audição, 20 de leitura e 10 de escrita, 45 pontos. Leva uns 30 minutos. Faça com fone, sem consultar nada, e escreva no papel as partes de escrita.</p></div></div>
-  <div class="secbar" style="max-width:780px">${[['听力','Audição','15 pontos'],['阅读','Leitura','20 pontos'],['书写','Escrita','10 pontos']].map(s=>`<div class="stat"><b class="hz" style="font-family:var(--f-han)">${s[0]}</b><span>${s[1]} · ${s[2]}</span></div>`).join('')}</div>
+  $('s-intro').innerHTML=`<div class="vhead"><div><h2>${esc(SIM.titulo)}</h2><p>${esc(SIM.intro)}</p></div></div>
+  <div class="secbar" style="max-width:780px">${SIM.resumo.map(s=>`<div class="stat"><b class="hz" style="font-family:var(--f-han)">${esc(s[0])}</b><span>${esc(s[1])} · ${esc(s[2])}</span></div>`).join('')}</div>
   <p style="margin:16px 0">${x?`Seu melhor resultado: <b>${x.best}%</b> · último: ${x.last}%`:'Você ainda não fez o simulado.'}</p>
   <button type="button" class="btn" id="s-go">Começar o simulado</button>`;
   $('s-go').onclick=startSim;
 }
 
-function startSim(){$('s-intro').hidden=true;runSet($('s-run'),{title:'Simulado HSK 2',id:'simulado',sections:true,items:buildSim(),back:()=>renderSimIntro(),again:startSim})}
+function startSim(){$('s-intro').hidden=true;runSet($('s-run'),{title:SIM.titulo,id:'simulado',sections:true,items:buildSim(),back:()=>renderSimIntro(),again:startSim})}
 
 /* ================= plan ================= */
 function renderPlan(){
   $('examd').value=examDate();const t=todayISO();
-  $('plan').innerHTML=PLANO.map(day=>{const isExam=day.d===examDate(),cls=day.d===t?' is-today':(day.d<t?' past':'');
-    return `<div class="day${cls}${isExam?' exam':''}"><h3>${esc(day.t)}<small>${esc(fmtDay(day.d))}${day.d===t?' · hoje':''}</small></h3>${day.it.map((it,i)=>{const key=day.d+':'+i,on=S.plan[key]&&S.plan[key].v,id='pk-'+day.d+'-'+i;
+  $('plan').innerHTML=planDays().map(day=>{const isExam=day.d===examDate(),cls=day.d===t?' is-today':(day.d<t?' past':'');
+    return `<div class="day${cls}${isExam?' exam':''}"><h3>${esc(day.t)}<small>${esc(fmtDay(day.d))}${day.d===t?' · hoje':''}</small></h3>${day.it.map((it,i)=>{const key=day.k+':'+i,on=S.plan[key]&&S.plan[key].v,id='pk-'+day.d+'-'+i;
       return `<div class="task"><input type="checkbox" id="${id}" data-pk="${key}"${on?' checked':''}><label for="${id}">${esc(it.x)}</label>${it.f?`<a href="#" data-go='${esc(JSON.stringify(it.f))}'>ir →</a>`:''}</div>`}).join('')}</div>`}).join('');
 }
 $('plan').addEventListener('change',e=>{const c=e.target.closest('[data-pk]');if(!c)return;S.plan[c.dataset.pk]={v:c.checked,t:Date.now()};persist();renderHeader()});
@@ -674,7 +661,7 @@ function drawSky(){
 /* ================= init ================= */
 function refreshAll(){renderHeader();renderDeckChips();renderDeckStats();updateDots();if(!$('v-plano').hidden)renderPlan();if(!$('v-exercicios').hidden&&$('x-run').hidden)renderHub();if(!$('v-simulado').hidden&&$('s-run').hidden)renderSimIntro()}
 loadLocal();
-if(!DECK_CHIPS.find(c=>c[0]===S.prefs.deck)&&!/^[\dnum+]+$/.test(S.prefs.deck))S.prefs.deck='1';
+if(S.prefs.deck!=='errei'&&!W.some(deckFilter(S.prefs.deck)))S.prefs.deck=CURSO.deckPadrao;
 applyPrefs();renderDeckChips();startDeck();renderHeader();drawSky();
 if(!location.hash){try{history.replaceState(null,'','#cartoes')}catch(e){}}
 route();

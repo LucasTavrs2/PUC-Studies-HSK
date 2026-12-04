@@ -432,7 +432,7 @@ const LICOES = [
   {n:5, zh:'第一次去中国朋友家', pt:'A primeira visita à casa de um amigo chinês'},
   {n:6, zh:'小雪，生日快乐！', pt:'Feliz aniversário, Xiaoxue!'},
   {n:7, zh:'他篮球打得很好', pt:'Ele joga basquete muito bem'},
-  {n:8, zh:'虽然你忘了，但是我记得', pt:'Embora você tenha esquecido, eu me lembro'}
+  {n:8, zh:'虽然你忘了，但是我记得', pt:'Embora você tenha esquecido, eu me lembro', nota:'revisão de 比, 最, 正在, datas e horas; a Lição 8 começa com comparações'}
 ];
 
 const GRAMATICA = [
@@ -1178,3 +1178,58 @@ const OPY = {
   '去喝奶茶了':'qù hē nǎichá le','去看电影了':'qù kàn diànyǐng le',
   '的':'de','地':'de','得':'de','吧':'ba','吗':'ma','正在':'zhèngzài','就':'jiù'
 };
+
+
+/* ===== Configuração do nível (usada pela página de estudo) ===== */
+const CURSO = {
+  nivel:'2', prova:'2026-12-10', deckPadrao:'1',
+  unidade:'Lição', unidades:'Lições',
+  grupoDeck:{a1:1,a2:1,a4:1,a5:1,a6:2,a7:2,a9:3,a10:3,af:3,a12:3,a13:3,a14:4,a15:4,a16:4,a18:5,a19:5,a20:6,a21:6,a23:7,a24:7,a26:'num',h1:'h1',of:'of',dd:'dd'},
+  fora:['of','dd'],
+  decks:[['all','Todas das aulas'],['1','Lição 1'],['2','Lição 2'],['3','Lição 3'],['4','Lição 4'],['5','Lição 5'],['6','Lição 6'],['7','Lição 7'],['num','Números e tempo'],['h1','Revisão HSK 1'],['of','Lista oficial'],['dd','Dia a dia'],['errei','Errei']],
+  fontes:{n:[0,'nas anotações de aula'], l:[1,'do livro']},
+  picExcl:['等','网上','外国','错','觉得','东西','颜色','快','慢','快乐','不错','比赛','瓶','头发','手指','起床','旅游','饿','生日','打开','画','乒乓球','教室','坐下'],
+  ditado:'como na Aula 1'
+};
+
+const HUB = [
+  {sec:'Audição',zh:'听力',s:'Na prova (25 itens): frase → figura, diálogo → figura e diálogo + pergunta. Use fone de ouvido.',cards:[
+    {id:'aud-frase',t:'Ouça a frase e escolha a figura',s:'Parte 1 do novo HSK 2 · 8 frases'},
+    {id:'aud-dlgimg',t:'Ouça o diálogo e escolha a figura',s:'Parte 2 · 10 diálogos, 6 figuras por vez'},
+    {id:'aud-dlg',t:'Ouça o diálogo e responda',s:'Parte 3 · 8 diálogos com pergunta'},
+    {id:'fig-certo',t:'A figura combina? ✓ ou ✗',s:'Marcar certo ou errado · 12 figuras'},
+    {id:'tons',t:'Tons: ouça e escolha o pinyin',s:'12 palavras do curso'},
+    {id:'ditado',t:'Ditado de pinyin',s:'Como na Aula 1 · 10 palavras'}]},
+  {sec:'Leitura',zh:'阅读',s:'Na prova (25 itens): frase → figura, completar lacunas, completar diálogos e a pergunta da ★.',cards:[
+    {id:'lei-fig',t:'Leia a frase e escolha a figura',s:'Parte 1 · 5 frases, 6 figuras'},
+    {id:'preencher',t:'Complete a frase (选词填空)',s:'Parte 2 · escolha o conjunto',sets:PREENCHER.map(p=>p.t)},
+    {id:'pares',t:'Pergunta ↔ resposta',s:'Parte 3 · ligue cada frase à resposta',sets:PARES.map(p=>p.t)},
+    {id:'leitura',t:'Leia e responda ★',s:'Parte 4 · 8 frases'},
+    {id:'texto',t:'Textos: leia e responda',s:'Responder perguntas sobre um texto curto',sets:TEXTOS.map(t=>t.t)},
+    {id:'ligar',t:'Ligue figura e hanzi',s:'Relacionar hanzi e pinyin a figuras · 12 pares'}]},
+  {sec:'Escrita',zh:'书写',s:'Na prova (10 itens): completar caracteres e escrever o caractere do pinyin. Na prova da turma: listas, tradução e figuras.',cards:[
+    {id:'lista',t:'Listas no estilo da professora',s:'根据中文或英文提示，写出拼音或汉字',sets:LISTAS.map(l=>l.t)},
+    {id:'trad',t:'Tradução',s:'翻译句子 · com as frases da professora',sets:TRADUCAO.map(t=>t.t)},
+    {id:'fig-escrever',t:'Veja a figura e escreva',s:'Hanzi e pinyin a partir da figura · 10'},
+    {id:'escrever',t:'Escreva o caractere do pinyin',s:'Escrita, parte 2 · 8 frases'},
+    {id:'componentes',t:'Complete o caractere',s:'Escrita, parte 1 · escolha o componente'},
+    {id:'ordenar',t:'Ordene as palavras',s:'连词成句 · 8 frases'}]}
+];
+
+/* Simulado no formato oficial do novo HSK 2 (estrutura divulgada em 12/2025): 60 itens */
+const SIM = {
+  titulo:'Simulado HSK 2',
+  intro:'No formato do novo HSK 2: 25 itens de audição, 25 de leitura e 10 de escrita, 60 pontos. Leva uns 45 minutos. Faça com fone, sem consultar nada, e escreva no papel as partes de escrita.',
+  resumo:[['听力','Audição','25 itens'],['阅读','Leitura','25 itens'],['书写','Escrita','10 itens']],
+  partes:[
+    ['aud-frase',5,'Audição · parte 1 · frase → figura'],
+    ['aud-dlgimg',10,'Audição · parte 2 · diálogo → figura'],
+    ['aud-dlg',10,'Audição · parte 3 · diálogo + pergunta'],
+    ['lei-fig',5,'Leitura · parte 1 · frase → figura'],
+    ['preencher-*',1,'Leitura · parte 2 · completar'],
+    ['pares-*',2,'Leitura · parte 3 · completar o diálogo'],
+    ['leitura',5,'Leitura · parte 4 · ★'],
+    ['componentes',5,'Escrita · parte 1 · componente'],
+    ['escrever',5,'Escrita · parte 2 · escrever o caractere']]
+};
+const ESCUTA = [];
