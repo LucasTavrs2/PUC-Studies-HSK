@@ -36,5 +36,30 @@
   {% block content %}{% endblock %}
 </div></main>
 <footer class="foot gut"><div class="in">Feito para estudar para o HSK em grupo. 加油！</div></footer>
+<script>
+(function(){
+  document.addEventListener('submit',function(e){
+    var f=e.target;
+    if(f.dataset.enviando){e.preventDefault();return}
+    f.dataset.enviando='1';
+    var b=f.querySelector('button[type=submit]');
+    if(b){b.dataset.txt=b.textContent;b.disabled=true;b.textContent='Aguarde…'}
+    setTimeout(function(){
+      if(!f.dataset.enviando||f.querySelector('.acordando'))return;
+      var p=document.createElement('p');p.className='alt acordando';
+      p.textContent='O site estava dormindo e pode levar até 1 minuto para acordar. Não precisa clicar de novo.';
+      (b&&b.parentNode?b.parentNode:f).appendChild(p);
+    },4000);
+  });
+  addEventListener('pageshow',function(e){
+    if(!e.persisted)return;
+    document.querySelectorAll('form[data-enviando]').forEach(function(f){
+      delete f.dataset.enviando;var b=f.querySelector('button[type=submit]');
+      if(b){b.disabled=false;if(b.dataset.txt)b.textContent=b.dataset.txt}
+      var p=f.querySelector('.acordando');if(p)p.remove();
+    });
+  });
+})();
+</script>
 </body>
 </html>

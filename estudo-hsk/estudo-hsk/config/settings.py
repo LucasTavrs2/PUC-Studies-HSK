@@ -96,6 +96,7 @@ AUTH_PASSWORD_VALIDATORS = [
 AUTHENTICATION_BACKENDS = ["estudo.backends.UsuarioSemCaixa"]
 
 LOGIN_URL = "entrar"
+CSRF_FAILURE_VIEW = "estudo.views.csrf_falhou"
 LOGIN_REDIRECT_URL = "estudar"
 LOGOUT_REDIRECT_URL = "inicio"
 

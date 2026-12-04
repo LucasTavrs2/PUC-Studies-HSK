@@ -1,7 +1,7 @@
 import json
 
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import authenticate, login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import transaction
@@ -29,6 +29,14 @@ def cadastro(request):
     if request.user.is_authenticated:
         return redirect("estudar")
     if request.method == "POST":
+        # Clique duplo (comum quando o site está acordando): a 1ª tentativa já criou a conta.
+        # Se usuário e senha batem com uma conta que existe, só entra.
+        nome, senha = request.POST.get("username", "").strip(), request.POST.get("password1", "")
+        if nome and senha:
+            existente = authenticate(request, username=nome, password=senha)
+            if existente is not None:
+                login(request, existente)
+                return redirect("estudar")
         form = CadastroForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
@@ -129,3 +137,13 @@ def api_progresso(request, codigo):
             prog.dados = resultado
             prog.save()
     return JsonResponse({"dados": resultado, "atualizado": prog.atualizado})
+
+
+def csrf_falhou(request, reason=""):
+    """Formulário velho (página aberta antes de entrar, clique duplo, voltar do navegador)."""
+    if request.path.startswith("/api/"):
+        return JsonResponse({"erro": "sessão desatualizada, recarregue a página"}, status=403)
+    if request.user.is_authenticated:
+        return redirect("estudar")
+    voltar = request.path if request.path.startswith("/") and not request.path.startswith("//") else "/"
+    return render(request, "estudo/csrf.html", {"voltar": voltar}, status=403)

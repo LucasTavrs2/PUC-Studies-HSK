@@ -26,7 +26,10 @@ class CadastroELogin(TestCase):
     def test_nome_repetido_sem_diferenciar_maiusculas(self):
         self.cadastrar("maria")
         self.client.logout()
-        r = self.cadastrar("Maria")
+        r = self.client.post(
+            reverse("cadastro"),
+            {"username": "Maria", "password1": "outrasenha77", "password2": "outrasenha77", "nivel": "2"},
+        )
         self.assertContains(r, "Já existe uma conta")
 
     def test_login_sem_diferenciar_maiusculas(self):
@@ -34,6 +37,28 @@ class CadastroELogin(TestCase):
         self.client.logout()
         r = self.client.post(reverse("entrar"), {"username": "MARIA ", "password": "dumpling88"})
         self.assertRedirects(r, reverse("estudar"), fetch_redirect_response=False)
+
+    def test_clique_duplo_no_cadastro_so_entra(self):
+        self.cadastrar("maria")
+        outro = Client()  # 2º envio chega sem a sessão do 1º
+        r = outro.post(
+            reverse("cadastro"),
+            {"username": "maria", "password1": "dumpling88", "password2": "dumpling88", "nivel": "2"},
+        )
+        self.assertRedirects(r, reverse("estudar"), fetch_redirect_response=False)
+        self.assertEqual(User.objects.filter(username__iexact="maria").count(), 1)
+
+    def test_formulario_velho_nao_mostra_erro_feio(self):
+        self.cadastrar("maria")
+        c = Client(enforce_csrf_checks=True)
+        r = c.post(reverse("cadastro"), {"username": "x"})
+        self.assertContains(r, "Tente de novo", status_code=403)
+        c.force_login(User.objects.get(username="maria"))
+        r = c.post(reverse("cadastro"), {"username": "x"})
+        self.assertRedirects(r, reverse("estudar"), fetch_redirect_response=False)
+        r = c.put(reverse("api_progresso", args=["2"]), data="{}", content_type="application/json")
+        self.assertEqual(r.status_code, 403)
+        self.assertIn("erro", r.json())
 
     def test_turma_pronta_mostra_material(self):
         self.cadastrar(nivel="2")

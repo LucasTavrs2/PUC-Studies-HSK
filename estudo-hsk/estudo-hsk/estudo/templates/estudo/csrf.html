@@ -1,0 +1,11 @@
+{% extends "estudo/base.html" %}
+{% block title %}Tente de novo · Estudo HSK{% endblock %}
+{% block bandclass %} slim{% endblock %}
+{% block hero %}<h1>Tente de novo</h1><p>Esta página ficou desatualizada.</p>{% endblock %}
+{% block content %}
+<div class="formbox" style="max-width:620px">
+  <p>Acontece quando a página fica aberta muito tempo, quando o botão é clicado duas vezes ou quando você volta pelo navegador. Nada foi perdido.</p>
+  <p><a class="btn main" href="{{ voltar }}">Abrir a página de novo</a></p>
+  <p class="alt">Já tem conta? <a href="{% url 'entrar' %}">Entrar</a></p>
+</div>
+{% endblock %}

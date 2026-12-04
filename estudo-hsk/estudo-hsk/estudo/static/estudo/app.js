@@ -280,7 +280,7 @@ function renderWordList(){
   if(q){const qn=norm(q),ql=q.toLowerCase();ws=W.filter(w=>w.h.includes(q)||norm(w.p).includes(qn)||w.t.toLowerCase().includes(ql));$('wl-title').textContent=`Busca: ${ws.length} resultado${ws.length===1?'':'s'}`}
   else{ws=deckWords();$('wl-title').textContent='Palavras · '+deckTitle(S.prefs.deck)}
   LIST=ws;
-  $('wlist').innerHTML=ws.length?ws.map((w,k)=>`<button type="button" class="w" data-k="${k}" aria-label="${esc(w.h+' '+w.t)}: abrir folha de escrita"><span class="h">${tones(w.h,w.p)}</span><span class="m"><span class="py">${tonePy(w.p)}</span><span class="pt">${esc(w.t)}</span></span><span class="dot ${dotCls(w)}" style="margin-left:auto" aria-hidden="true"></span></button>`).join(''):'<p class="empty">Nada encontrado.</p>';
+  $('wlist').innerHTML=ws.length?ws.map((w,k)=>`<button type="button" class="w" data-k="${k}" aria-label="${esc(w.h+' '+w.t)}: abrir folha de escrita"><span class="h${[...w.h].length>=4?' long':''}">${tones(w.h,w.p)}</span><span class="m"><span class="pt">${esc(w.t)}</span></span><span class="dot ${dotCls(w)}" style="margin-left:auto" aria-hidden="true"></span></button>`).join(''):'<p class="empty">Nada encontrado.</p>';
 }
 function updateDots(){document.querySelectorAll('#wlist .w').forEach(b=>{const w=LIST[+b.dataset.k];const d=b.querySelector('.dot');if(w&&d)d.className='dot '+dotCls(w)})}
 function applyPrefs(){

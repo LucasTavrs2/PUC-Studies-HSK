@@ -159,10 +159,11 @@ body:not(.tones) .legend{opacity:.35}
 .wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
 .w{display:flex;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 10px;cursor:pointer;min-height:64px}
 .w:hover{border-color:var(--accent)}
-.w .h{font-family:var(--f-han);font-size:22px;line-height:1.15;white-space:nowrap}
+.w .h{flex:none;font-family:var(--f-han);font-size:22px;line-height:1.15;white-space:nowrap}
+.w .h.long{font-size:18px}
 .w .m{display:flex;flex-direction:column;min-width:0;font-size:13px;line-height:1.3}
 .w .m .py{font-weight:600}
-.w .m .pt{color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.w .m .pt{color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .empty{padding:36px 20px;text-align:center;color:var(--muted)}
 
 /* Grammar */
