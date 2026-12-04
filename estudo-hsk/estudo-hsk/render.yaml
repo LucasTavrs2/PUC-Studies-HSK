@@ -1,10 +1,3 @@
-# Blueprint do Render: cria o banco PostgreSQL e o site de uma vez.
-databases:
-  - name: estudo-hsk-db
-    plan: free
-    databaseName: estudo_hsk
-    user: estudo_hsk
-
 services:
   - type: web
     name: estudo-hsk
@@ -15,9 +8,7 @@ services:
     startCommand: python -m gunicorn config.wsgi:application --workers 2 --timeout 60
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: estudo-hsk-db
-          property: connectionString
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: DJANGO_SUPERUSER_USERNAME
