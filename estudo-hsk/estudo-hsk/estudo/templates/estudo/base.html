@@ -32,7 +32,7 @@
   </div>
 </header>
 <main class="gut"><div class="in">
-  {% if messages %}<ul class="msgs">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% if messages %}<ul class="msgs">{% for m in messages %}<li{% if m.tags %} class="{{ m.tags }}"{% endif %}>{{ m }}</li>{% endfor %}</ul>{% endif %}
   {% block content %}{% endblock %}
 </div></main>
 <footer class="foot gut"><div class="in">Feito para estudar para o HSK em grupo. 加油！</div></footer>

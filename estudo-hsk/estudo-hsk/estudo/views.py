@@ -1,7 +1,7 @@
 import json
 
 from django.contrib import messages
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.db import transaction
@@ -11,7 +11,8 @@ from django.templatetags.static import static
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
-from .forms import CadastroForm, ContaForm, EntrarForm
+from .bloqueio import limpar as limpar_bloqueio
+from .forms import CadastroForm, ContaForm, EntrarForm, ExcluirContaForm
 from .models import Perfil, Progresso, perfil_de
 from .niveis import NIVEIS, nivel as get_nivel, prontos
 from .progresso import DadosInvalidos, juntar, limpar
@@ -70,6 +71,24 @@ def conta(request):
     else:
         form = ContaForm(initial={"first_name": request.user.first_name, "nivel": perfil.nivel})
     return render(request, "estudo/conta.html", {"form": form, "perfil": perfil, "prontos": prontos()})
+
+
+@login_required
+def excluir_conta(request):
+    user = request.user
+    if user.is_staff or user.is_superuser:
+        messages.error(request, "A conta de administrador não pode ser apagada por aqui. Use o /admin.")
+        return redirect("conta")
+    form = ExcluirContaForm(user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        nome = user.get_username()
+        logout(request)
+        user.delete()  # apaga junto o perfil e o progresso de todos os níveis
+        limpar_bloqueio(nome)
+        messages.success(request, "Sua conta e todo o seu progresso foram apagados.")
+        return redirect("inicio")
+    progresso = Progresso.objects.filter(user=user).order_by("nivel")
+    return render(request, "estudo/excluir.html", {"form": form, "progresso": progresso})
 
 
 @login_required

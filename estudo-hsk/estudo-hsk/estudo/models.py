@@ -41,9 +41,33 @@ class Progresso(models.Model):
         d = self.dados or {}
         cartoes = d.get("cards") or {}
         sabe = sum(1 for c in cartoes.values() if isinstance(c, dict) and (c.get("b") or 0) >= 3)
-        return f"{len(cartoes)} palavras vistas, {sabe} dominadas, {len(d.get('ex') or {})} exercícios feitos"
+        vistas, feitos = len(cartoes), len(d.get("ex") or {})
+
+        def s(n):
+            return "" if n == 1 else "s"
+
+        return (
+            f"{vistas} palavra{s(vistas)} vista{s(vistas)}, {sabe} dominada{s(sabe)}, "
+            f"{feitos} exercício{s(feitos)} feito{s(feitos)}"
+        )
 
     resumo.short_description = "resumo"
+
+
+class BloqueioLogin(models.Model):
+    """Senhas erradas seguidas por usuário. Para liberar alguém antes da hora, apague a linha no /admin."""
+
+    usuario = models.CharField("usuário", max_length=150, unique=True)
+    falhas = models.PositiveSmallIntegerField("senhas erradas seguidas", default=0)
+    ultima_falha = models.DateTimeField("última senha errada", null=True, blank=True)
+    bloqueado_ate = models.DateTimeField("bloqueado até", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "bloqueio de login"
+        verbose_name_plural = "bloqueios de login"
+
+    def __str__(self):
+        return self.usuario
 
 
 def perfil_de(user):

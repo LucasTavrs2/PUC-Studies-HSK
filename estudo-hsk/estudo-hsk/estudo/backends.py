@@ -1,5 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
+from django.core.exceptions import PermissionDenied
+
+from .bloqueio import minutos_restantes
 
 
 class UsuarioSemCaixa(ModelBackend):
@@ -12,6 +15,8 @@ class UsuarioSemCaixa(ModelBackend):
         if username is None or password is None:
             return None
         username = username.strip()
+        if minutos_restantes(username):
+            raise PermissionDenied  # o Django recusa o login sem nem conferir a senha
         try:
             user = User._default_manager.get(**{f"{User.USERNAME_FIELD}__iexact": username})
         except User.DoesNotExist:

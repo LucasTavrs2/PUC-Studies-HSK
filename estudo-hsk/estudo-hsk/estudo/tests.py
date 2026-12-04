@@ -149,3 +149,77 @@ class Juntar(TestCase):
         res, mudou = juntar({}, {"plan": {"2026-12-03:0": {"v": True, "t": 3}}})
         self.assertTrue(mudou)
         self.assertTrue(res["plan"]["2026-12-03:0"]["v"])
+
+
+class LimiteDeTentativas(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("lia", password="senha-certa-1")
+
+    def errar(self, n, nome="lia"):
+        for _ in range(n):
+            self.client.post(reverse("entrar"), {"username": nome, "password": "errada"})
+
+    def test_bloqueia_depois_de_10_erros_mesmo_com_senha_certa(self):
+        self.errar(9)
+        r = self.client.post(reverse("entrar"), {"username": "lia", "password": "senha-certa-1"})
+        self.assertEqual(r.status_code, 302)  # 9 erros ainda deixam entrar (e zeram o contador)
+        self.client.logout()
+        self.errar(10)
+        r = self.client.post(reverse("entrar"), {"username": "LIA", "password": "senha-certa-1"})
+        self.assertContains(r, "Muitas tentativas com senha errada")
+        from django.contrib.auth import authenticate
+
+        self.assertIsNone(authenticate(username="lia", password="senha-certa-1"))  # vale para o /admin também
+
+    def test_libera_depois_de_15_minutos(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from .models import BloqueioLogin
+
+        self.errar(10)
+        BloqueioLogin.objects.filter(usuario="lia").update(bloqueado_ate=timezone.now() - timedelta(seconds=1))
+        r = self.client.post(reverse("entrar"), {"username": "lia", "password": "senha-certa-1"})
+        self.assertRedirects(r, reverse("estudar"), fetch_redirect_response=False)
+        self.assertFalse(BloqueioLogin.objects.filter(usuario="lia").exists())
+
+    def test_nome_inexistente_nao_ocupa_o_banco(self):
+        from .models import BloqueioLogin
+
+        self.errar(3, nome="ninguem")
+        self.assertFalse(BloqueioLogin.objects.exists())
+
+
+class ExcluirConta(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("rui", password="senha-certa-1")
+        Perfil.objects.create(user=self.u, nivel="2")
+        Progresso.objects.create(user=self.u, nivel="2", dados={"cards": {"你好": {"b": 3, "t": 1}}})
+        self.client.force_login(self.u)
+
+    def test_senha_errada_nao_apaga(self):
+        r = self.client.post(reverse("excluir_conta"), {"senha": "errada"})
+        self.assertContains(r, "Senha incorreta")
+        self.assertTrue(User.objects.filter(username="rui").exists())
+
+    def test_apaga_conta_e_progresso(self):
+        r = self.client.get(reverse("excluir_conta"))
+        self.assertContains(r, "1 palavra vista")
+        r = self.client.post(reverse("excluir_conta"), {"senha": "senha-certa-1"}, follow=True)
+        self.assertContains(r, "foram apagados")
+        self.assertFalse(User.objects.filter(username="rui").exists())
+        self.assertEqual(Progresso.objects.count(), 0)
+        self.assertEqual(Perfil.objects.count(), 0)
+        self.assertEqual(self.client.get(reverse("estudar")).status_code, 302)  # saiu da conta
+
+    def test_admin_nao_se_apaga_por_aqui(self):
+        adm = User.objects.create_superuser("chefe", password="senha-certa-1")
+        self.client.force_login(adm)
+        r = self.client.post(reverse("excluir_conta"), {"senha": "senha-certa-1"})
+        self.assertRedirects(r, reverse("conta"), fetch_redirect_response=False)
+        self.assertTrue(User.objects.filter(username="chefe").exists())
+
+    def test_cadastro_diz_o_que_e_guardado(self):
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("cadastro")), "O que guardamos")

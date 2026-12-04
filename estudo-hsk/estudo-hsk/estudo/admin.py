@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Perfil, Progresso
+from .models import BloqueioLogin, Perfil, Progresso
 
 
 @admin.register(Perfil)
@@ -20,3 +20,12 @@ class ProgressoAdmin(admin.ModelAdmin):
     list_filter = ("nivel",)
     search_fields = ("user__username",)
     readonly_fields = ("atualizado",)
+
+
+@admin.register(BloqueioLogin)
+class BloqueioLoginAdmin(admin.ModelAdmin):
+    """Apague a linha de alguém para liberar o login antes dos 15 minutos."""
+
+    list_display = ("usuario", "falhas", "ultima_falha", "bloqueado_ate")
+    search_fields = ("usuario",)
+    readonly_fields = ("usuario", "falhas", "ultima_falha", "bloqueado_ate")

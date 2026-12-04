@@ -1,0 +1,26 @@
+{% extends "estudo/base.html" %}
+{% block title %}Excluir conta · Estudo HSK{% endblock %}
+{% block bandclass %} slim{% endblock %}
+{% block hero %}<h1>Excluir minha conta</h1><p>Não tem como desfazer.</p>{% endblock %}
+{% block content %}
+<form method="post" class="formbox" id="excluir" novalidate>
+  {% csrf_token %}
+  <p style="margin-top:0">Vai ser apagado do site, de vez:</p>
+  <ul style="margin:0 0 20px;padding-left:20px">
+    <li>a conta <b>{{ user.get_username }}</b>{% if user.first_name %} ({{ user.first_name }}){% endif %} e a senha;</li>
+    {% for p in progresso %}<li>o progresso do {{ p.get_nivel_display }}: {{ p.resumo }};</li>{% empty %}<li>o progresso de estudo (você ainda não tem nada salvo);</li>{% endfor %}
+    <li>a cópia do progresso guardada neste navegador.</li>
+  </ul>
+  {% if form.non_field_errors %}<ul class="errorlist nonfield">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "estudo/_campo.html" with f=form.senha %}
+  <div class="form-actions">
+    <button class="btn danger" type="submit">Apagar minha conta</button>
+    <a href="{% url 'conta' %}">Cancelar</a>
+  </div>
+</form>
+<script>
+document.getElementById('excluir').addEventListener('submit',function(){
+  try{var fim='-u{{ user.pk }}-v1';for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf('hsk')===0&&k.slice(-fim.length)===fim)localStorage.removeItem(k)}}catch(e){}
+});
+</script>
+{% endblock %}

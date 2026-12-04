@@ -56,6 +56,10 @@ a{color:var(--accent)}
 .btn.main:hover{filter:brightness(1.08)}
 .btn.line{border-color:var(--line2);color:var(--ink);background:var(--bg)}
 .btn.line:hover{background:var(--panel)}
+.btn.danger{background:#B42B27;color:#fff}
+.btn.danger:hover{filter:brightness(1.08)}
+.danger-zone{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}
+.msgs li.error{background:var(--bad-bg);color:var(--bad)}
 
 main{flex:1;padding-top:32px;padding-bottom:56px}
 

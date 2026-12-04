@@ -69,9 +69,16 @@ Entre em `https://SEU-SITE.onrender.com/admin/` com o usuário e a senha de admi
 
 - **Perfis**: lista de alunos e a turma de cada um.
 - **Progressos**: quantas palavras cada um já viu e dominou.
+- **Bloqueios de login**: depois de 10 senhas erradas seguidas, a conta fica bloqueada por 15 minutos (vale também para o /admin). Para liberar alguém antes, apague a linha da pessoa aqui.
 - **Alguém esqueceu a senha?** Em **Usuários**, abra a conta da pessoa e clique em **Reconfigurar senha** (logo abaixo do campo de senha) para criar uma senha nova e passar para ela. O site não manda e-mail.
 
 ---
+
+## Segurança e dados pessoais
+
+- O site guarda só nome de usuário, nome (opcional), senha criptografada e o progresso de estudo. Não pede e-mail nem telefone. Isso está escrito na página de cadastro.
+- Cada pessoa pode apagar a própria conta e todo o progresso em **Conta → Excluir minha conta** (pede a senha para confirmar).
+- No GitHub, em **Settings → Advanced Security**, deixe ligados: Dependabot alerts e security updates, push protection e CodeQL (default setup).
 
 ## Editar o conteúdo
 

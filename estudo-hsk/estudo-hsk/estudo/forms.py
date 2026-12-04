@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
+from .bloqueio import minutos_restantes
 from .niveis import NIVEIS
 
 
@@ -61,7 +62,34 @@ class EntrarForm(AuthenticationForm):
         )
         self.fields["password"].label = "Senha"
 
+    def clean(self):
+        minutos = minutos_restantes(self.cleaned_data.get("username"))
+        if minutos:
+            raise forms.ValidationError(
+                f"Muitas tentativas com senha errada. Por segurança, esta conta fica bloqueada "
+                f"por mais {minutos} minuto{'s' if minutos > 1 else ''}.",
+                code="bloqueado",
+            )
+        return super().clean()
+
 
 class ContaForm(forms.Form):
     first_name = forms.CharField(label="Seu nome", max_length=150, required=False)
     nivel = forms.ChoiceField(label="Sua turma", choices=_escolhas_turma, widget=forms.RadioSelect)
+
+
+class ExcluirContaForm(forms.Form):
+    senha = forms.CharField(
+        label="Digite sua senha para confirmar",
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )
+
+    def __init__(self, user, *args, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_senha(self):
+        senha = self.cleaned_data["senha"]
+        if not self.user.check_password(senha):
+            raise forms.ValidationError("Senha incorreta.")
+        return senha

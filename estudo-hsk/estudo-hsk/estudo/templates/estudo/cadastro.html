@@ -11,6 +11,7 @@
   {% include "estudo/_campo.html" with f=form.username %}
   {% include "estudo/_campo.html" with f=form.password1 %}
   {% include "estudo/_campo.html" with f=form.password2 %}
+  <p class="note" style="margin:6px 0 0"><b>O que guardamos:</b> seu nome de usuário, o nome (se você informar), a senha criptografada (ninguém consegue ver, nem o administrador) e o seu progresso de estudo, só para você continuar de onde parou em qualquer aparelho. O administrador do site vê o usuário, o nome e um resumo do progresso. Não pedimos e-mail nem telefone e não compartilhamos nada. Você pode apagar a conta e tudo o que é seu quando quiser, na página Conta.</p>
   <div class="form-actions"><button class="btn main" type="submit">Criar conta e começar</button></div>
   <p class="alt">Já tem conta? <a href="{% url 'entrar' %}">Entrar</a></p>
 </form>
