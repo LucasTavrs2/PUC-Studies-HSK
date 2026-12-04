@@ -139,6 +139,7 @@
     <button type="button" class="xbtn" id="sh-close" aria-label="Fechar">✕</button>
   </div>
   <div class="slbl" aria-hidden="true"><span>Modelo</span><span>Cubra</span><span>Sozinho</span><span>Sozinho</span></div>
+  <p class="sh-hint">Toque num quadrado para escrever em tela cheia.</p>
   <div id="sh-rows"></div>
   <div class="sh-acts">
     <button type="button" class="btn small" id="sh-anim" hidden>Animar traços</button>
@@ -149,6 +150,22 @@
     <span class="spacer"></span>
     <button type="button" class="btn small ghost" id="sh-prev" aria-label="Palavra anterior">←</button>
     <button type="button" class="btn small ghost" id="sh-next" aria-label="Próxima palavra">→</button>
+  </div>
+</div>
+
+<div class="pad" id="pad" hidden role="dialog" aria-modal="true" aria-label="Quadro para escrever">
+  <div class="pad-top">
+    <div class="pad-info"><div class="pad-c tones-scope" id="pad-c"></div><div class="pad-py" id="pad-py"></div></div>
+    <button type="button" class="xbtn" id="pad-close" aria-label="Fechar">✕</button>
+  </div>
+  <div class="pad-bar"><span id="pad-pos"></span><span class="spacer"></span><button type="button" class="btn small ghost" id="pad-ghost" aria-pressed="false">Mostrar modelo</button></div>
+  <div class="pad-area" id="pad-area"><div class="pad-box" id="pad-box"></div></div>
+  <div class="pad-acts">
+    <button type="button" class="btn small ghost" id="pad-undo">Desfazer</button>
+    <button type="button" class="btn small ghost" id="pad-clear">Apagar</button>
+    <span class="spacer"></span>
+    <button type="button" class="btn small ghost" id="pad-next">Próximo →</button>
+    <button type="button" class="btn small" id="pad-done">Pronto</button>
   </div>
 </div>
 
