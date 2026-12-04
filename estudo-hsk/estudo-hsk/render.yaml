@@ -10,6 +10,7 @@ services:
     name: estudo-hsk
     runtime: python
     plan: free
+    rootDir: estudo-hsk/estudo-hsk
     buildCommand: bash build.sh
     startCommand: python -m gunicorn config.wsgi:application --workers 2 --timeout 60
     envVars:
