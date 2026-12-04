@@ -1,0 +1,14 @@
+{% extends "estudo/base.html" %}
+{% block title %}{{ n.nome }} · Estudo HSK{% endblock %}
+{% block bandclass %} slim{% endblock %}
+{% block hero %}<p class="kicker">{{ n.livro }}</p><h1>{{ n.titulo }}</h1><p>O material desta turma está sendo preparado.</p>{% endblock %}
+{% block content %}
+<div class="formbox" style="max-width:620px">
+  <p>Assim que o conteúdo do {{ n.nome }} ficar pronto, ele aparece aqui automaticamente, nesta mesma conta. Não precisa fazer nada.</p>
+  {% if prontos %}
+    <p>Enquanto isso, dá para revisar:</p>
+    <p>{% for codigo, p in prontos %}<a class="btn main" href="{% url 'estudar_nivel' codigo %}">{{ p.titulo }}</a> {% endfor %}</p>
+  {% endif %}
+  <p class="alt">Escolheu a turma errada? <a href="{% url 'conta' %}">Trocar de turma</a></p>
+</div>
+{% endblock %}

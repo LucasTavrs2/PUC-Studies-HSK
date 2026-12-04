@@ -1,0 +1,126 @@
+import json
+
+from django.contrib.auth import get_user_model
+from django.test import Client, TestCase
+from django.urls import reverse
+
+from .models import Perfil, Progresso
+from .progresso import juntar, limpar
+
+User = get_user_model()
+
+
+class CadastroELogin(TestCase):
+    def cadastrar(self, nome="maria", nivel="2"):
+        return self.client.post(
+            reverse("cadastro"),
+            {"first_name": "Maria", "username": nome, "password1": "dumpling88", "password2": "dumpling88", "nivel": nivel},
+        )
+
+    def test_cadastro_cria_perfil_com_turma(self):
+        r = self.cadastrar(nivel="3")
+        self.assertRedirects(r, reverse("estudar"), fetch_redirect_response=False)
+        u = User.objects.get(username="maria")
+        self.assertEqual(Perfil.objects.get(user=u).nivel, "3")
+
+    def test_nome_repetido_sem_diferenciar_maiusculas(self):
+        self.cadastrar("maria")
+        self.client.logout()
+        r = self.cadastrar("Maria")
+        self.assertContains(r, "Já existe uma conta")
+
+    def test_login_sem_diferenciar_maiusculas(self):
+        self.cadastrar("maria")
+        self.client.logout()
+        r = self.client.post(reverse("entrar"), {"username": "MARIA ", "password": "dumpling88"})
+        self.assertRedirects(r, reverse("estudar"), fetch_redirect_response=False)
+
+    def test_turma_pronta_mostra_material(self):
+        self.cadastrar(nivel="2")
+        r = self.client.get(reverse("estudar"))
+        self.assertContains(r, "Revisão HSK 2")
+        self.assertContains(r, 'id="app-config"')
+
+    def test_turma_em_preparacao(self):
+        from unittest import mock
+
+        from . import niveis
+
+        self.cadastrar(nivel="1")
+        falso = {k: dict(v) for k, v in niveis.NIVEIS.items()}
+        falso["1"]["pronto"] = False
+        with mock.patch.dict(niveis.NIVEIS, falso):
+            r = self.client.get(reverse("estudar"))
+        self.assertContains(r, "sendo preparado")
+
+    def test_todas_as_turmas_abrem(self):
+        for codigo in ("1", "2", "3"):
+            self.cadastrar(nome=f"aluno{codigo}", nivel=codigo)
+            r = self.client.get(reverse("estudar"))
+            self.assertContains(r, f"Revisão HSK {codigo}")
+            self.assertContains(r, f"dados/hsk{codigo}.js")
+            self.client.logout()
+
+    def test_precisa_login(self):
+        r = self.client.get(reverse("estudar"))
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(reverse("entrar"), r["Location"])
+
+
+class ApiProgresso(TestCase):
+    def setUp(self):
+        self.a = User.objects.create_user("ana", password="x-senha-123")
+        self.b = User.objects.create_user("bia", password="x-senha-123")
+        self.url = reverse("api_progresso", args=["2"])
+
+    def put(self, client, dados):
+        return client.put(self.url, data=json.dumps(dados), content_type="application/json")
+
+    def test_sem_login_401(self):
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+
+    def test_salva_e_junta_por_item(self):
+        self.client.force_login(self.a)
+        self.put(self.client, {"cards": {"你好": {"b": 1, "t": 100}, "谢谢": {"b": 2, "t": 100}}})
+        # outro aparelho manda uma versão mais nova de um e mais velha de outro
+        r = self.put(self.client, {"cards": {"你好": {"b": 3, "t": 200}, "谢谢": {"b": 0, "t": 50}}})
+        d = r.json()["dados"]
+        self.assertEqual(d["cards"]["你好"]["b"], 3)
+        self.assertEqual(d["cards"]["谢谢"]["b"], 2)
+        self.assertEqual(self.client.get(self.url).json()["dados"]["cards"]["你好"]["b"], 3)
+
+    def test_usuarios_separados(self):
+        self.client.force_login(self.a)
+        self.put(self.client, {"cards": {"你好": {"b": 5, "t": 1}}})
+        c2 = Client()
+        c2.force_login(self.b)
+        self.assertEqual(c2.get(self.url).json()["dados"], {})
+        self.assertEqual(Progresso.objects.count(), 1)
+
+    def test_csrf_obrigatorio(self):
+        c = Client(enforce_csrf_checks=True)
+        c.force_login(self.a)
+        self.assertEqual(self.put(c, {"cards": {}}).status_code, 403)
+
+    def test_dados_invalidos(self):
+        self.client.force_login(self.a)
+        r = self.client.put(self.url, data="[1,2]", content_type="application/json")
+        self.assertEqual(r.status_code, 400)
+
+    def test_data_da_prova(self):
+        self.client.force_login(self.a)
+        self.put(self.client, {"exam": {"d": "2026-12-10", "t": 5}})
+        r = self.put(self.client, {"exam": {"d": "2026-12-11", "t": 9}})
+        self.assertEqual(r.json()["dados"]["exam"]["d"], "2026-12-11")
+        r = self.put(self.client, {"exam": {"d": "<script>", "t": 99}})
+        self.assertEqual(r.json()["dados"]["exam"]["d"], "2026-12-11")
+
+
+class Juntar(TestCase):
+    def test_limpar_ignora_lixo(self):
+        self.assertEqual(limpar({"cards": {"a": 1, "b": {"t": 1}}, "x": 5}), {"cards": {"b": {"t": 1}}})
+
+    def test_juntar_vazio(self):
+        res, mudou = juntar({}, {"plan": {"2026-12-03:0": {"v": True, "t": 3}}})
+        self.assertTrue(mudou)
+        self.assertTrue(res["plan"]["2026-12-03:0"]["v"])

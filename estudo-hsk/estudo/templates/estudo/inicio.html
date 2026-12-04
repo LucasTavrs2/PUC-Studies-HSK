@@ -1,0 +1,31 @@
+{% extends "estudo/base.html" %}
+{% block hero %}
+  <p class="kicker">汉语 · 新HSK</p>
+  <h1>Estudo HSK</h1>
+  <p>Flashcards com cor por tom, gramática lição por lição, exercícios e simulado no formato da prova. Crie sua conta, escolha sua turma e o seu progresso fica salvo, no celular e no computador.</p>
+  <div class="ctas">
+    <a class="btn gold" href="{% url 'cadastro' %}">Criar conta</a>
+    <a class="btn ghost" href="{% url 'entrar' %}">Já tenho conta</a>
+  </div>
+{% endblock %}
+{% block content %}
+  <h2 class="sec">Turmas</h2>
+  <div class="levels">
+    {% for codigo, n in niveis.items %}
+      <div class="level{% if n.pronto %} ready{% endif %}">
+        <span class="nm">{{ n.nome }}</span>
+        <span class="bk">{{ n.livro }}</span>
+        {% if n.pronto %}<span class="st ok">Material pronto</span>{% else %}<span class="st wait">Material em preparação</span>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  <h2 class="sec">O que tem dentro</h2>
+  <ul class="feats">
+    <li><b>Flashcards<span class="hz">卡片</span></b><span>Repetição espaçada, áudio em chinês e cores por tom: <span class="tones-demo"><span class="t1">1º</span> · <span class="t2">2º</span> · <span class="t3">3º</span> · <span class="t4">4º</span></span>.</span></li>
+    <li><b>Gramática<span class="hz">语法</span></b><span>Cada ponto com a regra, exemplos com áudio e o erro mais comum.</span></li>
+    <li><b>Exercícios<span class="hz">练习</span></b><span>Listas no estilo da professora: pinyin, hanzi, tradução, ordenar e completar.</span></li>
+    <li><b>Simulado<span class="hz">模拟考试</span></b><span>Audição, leitura e escrita, com nota no fim.</span></li>
+    <li><b>Escrever<span class="hz">写字</span></b><span>Ordem dos traços animada e 田字格 para treinar com o dedo.</span></li>
+    <li><b>Plano<span class="hz">计划</span></b><span>Contagem regressiva até a prova e o que estudar em cada dia.</span></li>
+  </ul>
+{% endblock %}
