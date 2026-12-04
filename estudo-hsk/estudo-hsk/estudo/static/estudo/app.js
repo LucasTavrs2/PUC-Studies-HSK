@@ -376,7 +376,16 @@ function setupCanvas(cv,opt){
   cv.onpointerdown=e=>{if(opt.onStart)opt.onStart(ctx);drawing=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}ctx.beginPath();ctx.arc(last[0],last[1],ctx.lineWidth/2,0,Math.PI*2);ctx.fill();e.preventDefault()};
   cv.onpointermove=e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last[0],last[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();last=p;e.preventDefault()};
   cv.onpointerup=cv.onpointercancel=()=>{drawing=false};
-  if(!opt.big)cv.ondblclick=()=>openPad(cv);
+  if(!opt.big){
+    cv.ondblclick=()=>openPad(cv);
+    const cell=cv.parentElement;
+    if(cell&&!cell.querySelector('.expand')){
+      const b=document.createElement('button');b.type='button';b.className='expand';b.title='Abrir o quadro grande';b.setAttribute('aria-label','Abrir o quadro grande para escrever');
+      b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      b.onclick=e=>{e.stopPropagation();const c=cell.querySelector('canvas');if(c)openPad(c)};
+      cell.appendChild(b);
+    }
+  }
 }
 /* ---------- quadro grande (tela cheia) ---------- */
 let PAD=null;
@@ -395,7 +404,7 @@ function loadPad(){
   const w=inSheet?SH.list[SH.k]:null;
   $('pad-c').innerHTML=w&&!hidden?tones(w.h,w.p):(inSheet?'？':'');
   $('pad-py').innerHTML=w&&!hidden?tonePy(w.p)+' · '+esc(w.t):(w?esc(w.t):'Escreva no quadro');
-  const area=$('pad-area').getBoundingClientRect(),sz=Math.max(160,Math.floor(Math.min(area.width,area.height)-4));
+  const area=$('pad-area').getBoundingClientRect(),sz=Math.max(160,Math.min(760,Math.floor(Math.min(area.width,area.height)-4)));
   const box=$('pad-box');box.style.width=box.style.height=sz+'px';
   box.innerHTML=GRID_SVG+(c?`<div class="model ghost" id="pad-model" style="font-size:${Math.round(sz*.82)}px"${PAD.show?'':' hidden'}>${esc(c)}</div>`:'')+'<canvas></canvas>';
   const big=box.querySelector('canvas');PAD.big=big;PAD.undo=[];
