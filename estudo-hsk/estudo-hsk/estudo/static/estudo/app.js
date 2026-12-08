@@ -134,13 +134,13 @@ const GD=CURSO.grupoDeck||{};
 const W=PALAVRAS.map((w,i)=>Object.assign({},w,{i,les:(w.g in GD)?GD[w.g]:w.g}));
 const BYH=new Map(W.map(w=>[w.h,w]));
 const FORA=new Set((CURSO.fora||[]).map(String));
-const inCourse=w=>!FORA.has(String(w.les));
+const inCourse=w=>!FORA.has(String(w.les))||(w.ls||[]).some(l=>!FORA.has(String(l)));
 const pyOf=x=>(BYH.get(x)||{}).p||(typeof OPY!=='undefined'&&OPY[x])||'';
 const DECK_CHIPS=CURSO.decks;
 function deckFilter(k){
   if(k==='all')return inCourse;
   if(k==='errei')return w=>{const c=S.cards[w.h];return !!c&&(c.r===0||c.r===1)};
-  const parts=String(k).split('+');return w=>parts.includes(String(w.les));
+  const parts=String(k).split('+');return w=>parts.includes(String(w.les))||(w.ls||[]).some(l=>parts.includes(String(l)));
 }
 function deckTitle(k){
   const chip=DECK_CHIPS.find(c=>c[0]===k);if(chip)return chip[1];
@@ -231,7 +231,7 @@ function picHTML(w,big){
 const sayBtn=(t,cls)=>`<button type="button" class="say ${cls||'sm'}" data-say="${esc(t)}" aria-label="Ouvir">${SPK}</button>`;
 function exampleHTML(x){return `<div class="exline">${sayBtn(x[0])}<div><div class="zh">${tones(x[0],x[1])}</div><div class="p">${tonePy(x[1])}</div><div class="t">${esc(x[2])}</div></div></div>`}
 function topHTML(w){
-  const g=GMAP[w.g],les=typeof w.les==='number'?CURSO.unidade+' '+w.les+' · ':'';
+  const g=GMAP[w.g],dk=Number(S.prefs.deck),ln=(w.ls||[]).includes(dk)?dk:typeof w.les==='number'?w.les:(w.ls||[])[0],les=ln&&!/^l\d/.test(w.g)?CURSO.unidade+' '+ln+' · ':'';
   return `<div class="ctop"><span>${esc(les+g.t)}${w.c?' <span class="tag book">complemento</span>':''}${w.g==='of'?' <span class="tag book">lista oficial</span>':''}</span><span>${Q.length} na fila</span></div>`;
 }
 function frontHTML(w){
@@ -512,11 +512,19 @@ const MK={
   'leitura':n=>sample(LEITURA,n||8).map(o=>({type:'mc',ins:'<span class="hz">阅读句子，回答问题。</span> Leia e responda a pergunta da ★.',prompt:zhLine(o.s,o.p)+`<div class="qzh" style="font-size:20px">★ ${tones(o.q,o.qp)}</div>`,opts:o.o.map(optZh),a:o.a,after:trans(o.s,o.p),sum:`${zhSum(o.q,o.qp)} → <span class="zh">${esc(o.o[o.a])}</span>`})),
   'ligar':()=>{const rounds=[sample(PICS,6),sample(PICS,6)];return rounds.map(ws=>({type:'match',weight:6,ins:'Ligue cada figura ao hanzi certo.',prompt:'',left:ws.map((w,i)=>({key:i,html:picHTML(w)})),right:ws.map((w,i)=>({key:i,html:`<span><span class="hz" style="font-size:20px">${tones(w.h,w.p)}</span><br><small>${tonePy(w.p)}</small></span>`})),after:ws.map(w=>`${w.e||''} ${tones(w.h,w.p)} ${esc(w.t)}`).join(' · '),sum:ws.map(w=>esc(w.h)).join(' · ')}))},
   'fig-escrever':n=>sample(PICS,n||10).map(w=>({type:'self',ins:'<span class="hz">看图，写汉字和拼音。</span> Veja a figura e escreva o hanzi e o pinyin.',prompt:bigPic(w),canvas:[...w.h].filter(isHan).length,answer:`<div class="ans">${tones(w.h,w.p)}</div><div class="ansp">${tonePy(w.p)}</div><div>${esc(w.t)}</div>${w.alt?`<div class="kbd">Também vale: <span class="hz">${esc(w.alt)}</span></div>`:''}`,sum:zhSum(w.h,w.p)})),
-  'escrever':n=>sample(ESCREVER,n||8).map(e=>({type:'self',ins:'<span class="hz">写汉字。</span> Escreva o caractere do pinyin entre parênteses.',prompt:`<div class="qzh">${esc(e.s).replace(/（([^）]+)）/,'<span class="blank">$1</span>')}</div>`,canvas:1,answer:`<div class="ans">${esc(e.a)}</div>${trans(e.s.replace(/（[^）]+）/,e.a),e.p)}`,sum:`${esc(e.s)} → <span class="zh">${esc(e.a)}</span>`})),
+  'escrever':n=>sample(ESCREVER,n||8).map(e=>({type:'self',ins:'<span class="hz">写汉字。</span> Escreva o caractere do pinyin entre parênteses.',prompt:`<div class="qzh">${esc(e.s).replace(/（([^）]+)）/g,'<span class="blank">$1</span>')}</div>`,canvas:1,answer:`<div class="ans">${esc(e.a)}</div>${trans(e.s.replace(/（[^）]+）/g,e.a),e.p)}${strokeBtn(e.a,'')}`,sum:`${esc(e.s)} → <span class="zh">${esc(e.a)}</span>`})),
   'componentes':n=>sample(COMPONENTES,n||8).map(c=>{const full=c.s.replace(/（[^）]+）/,c.c);
     return {type:'mc',ins:'Qual parte completa o caractere? (como na Escrita, parte 1)',prompt:`<div class="qzh">${esc(c.s).replace(/（([^）]+)）/,'<span class="blank">$1</span>')}</div><div class="qzh" style="font-size:44px;text-align:center">？ ＋ ${esc(c.r)}</div>`,opts:c.o.map(x=>`<span class="hz" style="font-size:30px">${esc(x)}</span>`),a:c.a,after:`<span class="zh" style="font-size:24px">${esc(c.c)}</span> = ${esc(c.o[c.a])} + ${esc(c.r)} · ${trans(full,c.p)}`,sum:`<span class="zh">${esc(c.c)}</span> = ${esc(c.o[c.a])} + ${esc(c.r)}`}}),
   'ordenar':n=>sample(ORDENAR,n||8).map(o=>({type:'order',ins:'<span class="hz">连词成句。</span> Toque nas palavras para montar esta frase:',prompt:`<div class="qpt">${esc(o.t)}</div>`,chips:o.w,accepted:o.a,answer:trans(o.a[0]+(o.p.trim().endsWith('?')?'？':'。'),o.p,o.t),sum:`<span class="zh">${esc(o.a[0])}</span>`}))
 };
+const strokeBtn=(c,py)=>`<p style="margin-top:10px"><button type="button" class="btn ghost small" data-stroke="${esc(c)}" data-py="${esc(py)}">✍ Ordem dos traços de ${esc(c)}</button></p>`;
+if(typeof CADERNO!=='undefined')CADERNO.forEach((lc,k)=>{MK['caderno-'+k]=()=>lc.it.map(it=>{const q=esc(it.s).split(esc(it.c)).join(`<span class="blank">${esc(it.cp)}</span>`);
+  return {type:'self',ins:`<span class="hz">书写练习。</span> Lição ${lc.l} · <span class="hz">${esc(lc.zh)}</span>. Escreva o caractere do pinyin (todas as lacunas são o mesmo caractere).`,
+    prompt:`<div class="qzh">${q}</div><p class="kbd" style="margin-top:6px">Palavra: <b>${esc(it.wp)}</b></p>`,canvas:1,
+    answer:`<div class="ans">${esc(it.c)}</div><div class="ansp">${tonePy(it.cp)} · palavra <span class="hz">${tones(it.w,it.wp)}</span> ${tonePy(it.wp)}</div>${trans(it.s,it.p,it.pt)}${strokeBtn(it.c,it.cp)}`,
+    sum:`<span class="zh">${esc(it.c)}</span> ${esc(it.cp)} · ${esc(it.w)}`}})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-stroke]');if(!b)return;const c=b.dataset.stroke,w=BYH.get(c);
+  openSheet([w||{h:c,p:b.dataset.py||'',t:''}],0)});
 PREENCHER.forEach((set,k)=>{MK['preencher-'+k]=()=>set.it.map(it=>{const parts=it.s.split('（ ）'),full=it.s.replace('（ ）',set.w[it.a]);
   return {type:'mc',ins:'<span class="hz">选词填空。</span> Escolha a palavra que completa a frase (cada palavra serve para uma só frase).',prompt:`<div class="qzh">${esc(parts[0])}<span class="blank">　</span>${esc(parts[1]||'')}</div>`,opts:set.w.map(optZh),a:it.a,after:trans(full,it.p),sum:zhSum(full,it.p)}})});
 PARES.forEach((set,k)=>{MK['pares-'+k]=()=>[{type:'match',weight:set.it.length,ins:'<span class="hz">为每个句子选择合适的回答。</span> Toque numa frase e depois na resposta certa (sobra uma).',prompt:'',

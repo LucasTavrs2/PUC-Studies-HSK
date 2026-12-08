@@ -25,12 +25,12 @@ NIVEIS = {
         "gram_titulo": "Gramática, lição por lição",
         "gram_intro": 'Cada ponto traz a regra, exemplos com áudio e o erro mais comum. <span class="tag book">do livro</span> marca o que não aparece nas anotações de aula: confira no livro.',
         "ex_intro": "Audição, leitura e escrita como no novo HSK 2, mais as listas no estilo da professora.",
-        "rodape": "Vocabulário: anotações de aula da turma (aulas 1 a 26), mais a lista oficial do novo HSK 2 (2025) para o que ficou de fora. Gramática organizada pelas lições do 新HSK教程 2 (FLTRP, 2026).",
+        "rodape": "Vocabulário: anotações de aula da turma (aulas 1 a 26), as listas de palavras e o caderno de escrita da professora, mais a lista oficial do novo HSK 2 (2025) para o que ficou de fora. Gramática organizada pelas lições do 新HSK教程 2 (FLTRP, 2026).",
         "nome": "HSK 2",
         "livro": "新HSK教程 2",
         "pronto": True,
         "titulo": "Revisão HSK 2",
-        "kicker": "Lições 1 a 7 · Instituto Confúcio PUC-Rio",
+        "kicker": "Lições 1 a 8 · Instituto Confúcio PUC-Rio",
         "lede": (
             "Flashcards, gramática e exercícios no formato da prova, feitos a partir "
             "das anotações de aula da turma e completados com o que o livro ensina."
