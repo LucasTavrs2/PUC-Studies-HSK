@@ -506,13 +506,13 @@ const MK={
   'fig-certo':n=>sample(PICS,n||12).map(w=>{const match=Math.random()<.5,heard=match?w:sample(PICS.filter(x=>x.h!==w.h&&(x.e||x.sw)!==(w.e||w.sw)),1)[0];
     return {type:'mc',ins:'<span class="hz">听录音，判断对错。</span> A figura combina com o que você ouviu?',prompt:bigPic(w)+playBig,audio:()=>speak(heard.h),opts:['<span style="font-size:22px">✓</span>&nbsp;Combina','<span style="font-size:22px">✗</span>&nbsp;Não combina'],a:match?0:1,
       after:`Você ouviu <span class="zh">${tones(heard.h,heard.p)}</span> ${tonePy(heard.p)} (${esc(heard.t)}).${match?'':` A figura é <span class="zh">${tones(w.h,w.p)}</span> (${esc(w.t)}).`}`,sum:`ouviu ${zhSum(heard.h,heard.p)}; figura: ${esc(w.t)}`}}),
-  'ditado':n=>sample(W.filter(w=>inCourse(w)&&[...w.h].filter(isHan).length<=2&&!/[A-Z]/.test(w.p)),n||10).map(w=>({type:'self',ins:'Ditado de pinyin'+(CURSO.ditado?', '+CURSO.ditado:'')+': ouça e escreva o pinyin com o tom (no papel).',prompt:playBig,audio:()=>speak(w.h),answer:`<div class="ansp">${tonePy(w.p)}</div><div class="ans">${tones(w.h,w.p)}</div><div>${esc(w.t)}</div>`,sum:zhSum(w.h,w.p)})),
+  'ditado':n=>sample(W.filter(w=>inCourse(w)&&[...w.h].filter(isHan).length<=2&&!/[A-Z]/.test(w.p)),n||10).map(w=>({type:'self',ins:'Ditado de pinyin'+(CURSO.ditado?', '+CURSO.ditado:'')+': ouça e digite o pinyin com o tom.',prompt:playBig,audio:()=>speak(w.h),py:[{h:w.h,p:w.p}],answer:`<div class="ansp">${tonePy(w.p)}</div><div class="ans">${tones(w.h,w.p)}</div><div>${esc(w.t)}</div>`,sum:zhSum(w.h,w.p)})),
   'lei-fig':()=>{const fs=sample(FRASE_IMG,5),used=new Set(fs.map(f=>f.e));const pics=shuffle([...fs.map(f=>f.e),...sample(FRASE_IMG.map(f=>f.e).filter(e=>!used.has(e)),1)]);
     return fs.map(f=>({type:'mc',ins:'<span class="hz">根据句子，选择对应的图片。</span> Leia a frase e escolha a figura (sobra uma).',prompt:zhLine(f.s,f.p),audio:null,opts:pics.map(pic),a:pics.indexOf(f.e),cls:'pics6',after:trans(f.s,f.p),sum:`${zhSum(f.s,f.p)} → ${f.e}`}))},
   'leitura':n=>sample(LEITURA,n||8).map(o=>({type:'mc',ins:'<span class="hz">阅读句子，回答问题。</span> Leia e responda a pergunta da ★.',prompt:zhLine(o.s,o.p)+`<div class="qzh" style="font-size:20px">★ ${tones(o.q,o.qp)}</div>`,opts:o.o.map(optZh),a:o.a,after:trans(o.s,o.p),sum:`${zhSum(o.q,o.qp)} → <span class="zh">${esc(o.o[o.a])}</span>`})),
   'ligar':()=>{const rounds=[sample(PICS,6),sample(PICS,6)];return rounds.map(ws=>({type:'match',weight:6,ins:'Ligue cada figura ao hanzi certo.',prompt:'',left:ws.map((w,i)=>({key:i,html:picHTML(w)})),right:ws.map((w,i)=>({key:i,html:`<span><span class="hz" style="font-size:20px">${tones(w.h,w.p)}</span><br><small>${tonePy(w.p)}</small></span>`})),after:ws.map(w=>`${w.e||''} ${tones(w.h,w.p)} ${esc(w.t)}`).join(' · '),sum:ws.map(w=>esc(w.h)).join(' · ')}))},
-  'fig-escrever':n=>sample(PICS,n||10).map(w=>({type:'self',ins:'<span class="hz">看图，写汉字和拼音。</span> Veja a figura e escreva o hanzi e o pinyin.',prompt:bigPic(w),canvas:[...w.h].filter(isHan).length,answer:`<div class="ans">${tones(w.h,w.p)}</div><div class="ansp">${tonePy(w.p)}</div><div>${esc(w.t)}</div>${w.alt?`<div class="kbd">Também vale: <span class="hz">${esc(w.alt)}</span></div>`:''}`,sum:zhSum(w.h,w.p)})),
-  'escrever':n=>sample(ESCREVER,n||8).map(e=>({type:'self',ins:'<span class="hz">写汉字。</span> Escreva o caractere do pinyin entre parênteses.',prompt:`<div class="qzh">${esc(e.s).replace(/（([^）]+)）/g,'<span class="blank">$1</span>')}</div>`,canvas:1,answer:`<div class="ans">${esc(e.a)}</div>${trans(e.s.replace(/（[^）]+）/g,e.a),e.p)}${strokeBtn(e.a,'')}`,sum:`${esc(e.s)} → <span class="zh">${esc(e.a)}</span>`})),
+  'fig-escrever':n=>sample(PICS,n||10).map(w=>({type:'self',ins:'<span class="hz">看图，写汉字和拼音。</span> Veja a figura e escreva o hanzi e o pinyin.',prompt:bigPic(w),canvas:[...w.h].filter(isHan).length,py:[{h:w.h,p:w.p}],hz:w.h,answer:`<div class="ans">${tones(w.h,w.p)}</div><div class="ansp">${tonePy(w.p)}</div><div>${esc(w.t)}</div>${w.alt?`<div class="kbd">Também vale: <span class="hz">${esc(w.alt)}</span></div>`:''}`,sum:zhSum(w.h,w.p)})),
+  'escrever':n=>sample(ESCREVER,n||8).map(e=>({type:'self',ins:'<span class="hz">写汉字。</span> Escreva o caractere do pinyin entre parênteses.',prompt:`<div class="qzh">${esc(e.s).replace(/（([^）]+)）/g,'<span class="blank">$1</span>')}</div>`,canvas:1,hz:e.a,answer:`<div class="ans">${esc(e.a)}</div>${trans(e.s.replace(/（[^）]+）/g,e.a),e.p)}${strokeBtn(e.a,'')}`,sum:`${esc(e.s)} → <span class="zh">${esc(e.a)}</span>`})),
   'componentes':n=>sample(COMPONENTES,n||8).map(c=>{const full=c.s.replace(/（[^）]+）/,c.c);
     return {type:'mc',ins:'Qual parte completa o caractere? (como na Escrita, parte 1)',prompt:`<div class="qzh">${esc(c.s).replace(/（([^）]+)）/,'<span class="blank">$1</span>')}</div><div class="qzh" style="font-size:44px;text-align:center">？ ＋ ${esc(c.r)}</div>`,opts:c.o.map(x=>`<span class="hz" style="font-size:30px">${esc(x)}</span>`),a:c.a,after:`<span class="zh" style="font-size:24px">${esc(c.c)}</span> = ${esc(c.o[c.a])} + ${esc(c.r)} · ${trans(full,c.p)}`,sum:`<span class="zh">${esc(c.c)}</span> = ${esc(c.o[c.a])} + ${esc(c.r)}`}}),
   'ordenar':n=>sample(ORDENAR,n||8).map(o=>({type:'order',ins:'<span class="hz">连词成句。</span> Toque nas palavras para montar esta frase:',prompt:`<div class="qpt">${esc(o.t)}</div>`,chips:o.w,accepted:o.a,answer:trans(o.a[0]+(o.p.trim().endsWith('?')?'？':'。'),o.p,o.t),sum:`<span class="zh">${esc(o.a[0])}</span>`}))
@@ -520,7 +520,7 @@ const MK={
 const strokeBtn=(c,py)=>`<p style="margin-top:10px"><button type="button" class="btn ghost small" data-stroke="${esc(c)}" data-py="${esc(py)}">✍ Ordem dos traços de ${esc(c)}</button></p>`;
 if(typeof CADERNO!=='undefined')CADERNO.forEach((lc,k)=>{MK['caderno-'+k]=()=>lc.it.map(it=>{const q=esc(it.s).split(esc(it.c)).join(`<span class="blank">${esc(it.cp)}</span>`);
   return {type:'self',ins:`<span class="hz">书写练习。</span> Lição ${lc.l} · <span class="hz">${esc(lc.zh)}</span>. Escreva o caractere do pinyin (todas as lacunas são o mesmo caractere).`,
-    prompt:`<div class="qzh">${q}</div><p class="kbd" style="margin-top:6px">Palavra: <b>${esc(it.wp)}</b></p>`,canvas:1,
+    prompt:`<div class="qzh">${q}</div><p class="kbd" style="margin-top:6px">Palavra: <b>${esc(it.wp)}</b></p>`,canvas:1,hz:it.c,
     answer:`<div class="ans">${esc(it.c)}</div><div class="ansp">${tonePy(it.cp)} · palavra <span class="hz">${tones(it.w,it.wp)}</span> ${tonePy(it.wp)}</div>${trans(it.s,it.p,it.pt)}${strokeBtn(it.c,it.cp)}`,
     sum:`<span class="zh">${esc(it.c)}</span> ${esc(it.cp)} · ${esc(it.w)}`}})});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-stroke]');if(!b)return;const c=b.dataset.stroke,w=BYH.get(c);
@@ -534,8 +534,9 @@ PARES.forEach((set,k)=>{MK['pares-'+k]=()=>[{type:'match',weight:set.it.length,i
 TEXTOS.forEach((tx,k)=>{MK['texto-'+k]=()=>tx.q.map(q=>({type:'mc',ins:'<span class="hz">阅读短文，回答问题。</span> Leia o texto e responda.',
   prompt:`<div class="textbox">${tones(tx.s,tx.p)}</div>${PYON()?`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:14px">pinyin e tradução</summary><p style="font-size:14px">${tonePy(tx.p)}</p><p style="font-size:14px">${esc(tx.pt)}</p></details>`:`<details style="margin-top:6px"><summary style="cursor:pointer;font-size:14px">tradução</summary><p style="font-size:14px">${esc(tx.pt)}</p></details>`}<div class="qzh" style="font-size:21px;margin-top:12px">${tones(q.q,q.qp)}</div>`,
   opts:q.o.map(optZh),a:q.a,after:`Resposta completa: <span class="zh">${esc(q.r)}</span>`,sum:`${zhSum(q.q,q.qp)} → <span class="zh">${esc(q.r)}</span>`}))});
-LISTAS.forEach((l,k)=>{MK['lista-'+k]=()=>l.it.map((it,i)=>({type:'self',ins:'<span class="hz">根据中文或英文提示，写出拼音或汉字。</span> '+(it.k==='py'?'Escreva o pinyin (com tons).':'Escreva os caracteres e o pinyin.'),
-  prompt:`<div class="qpt" style="font-size:24px"><span style="color:var(--muted)">${i+1}.</span> <span${/\p{Script=Han}/u.test(it.q)?' class="hz"':''}>${esc(it.q)}</span>：<span class="blank">　　</span></div>`,canvas:it.k==='hz'?Math.min(4,[...it.h.split(' / ')[0]].filter(isHan).length):0,
+LISTAS.forEach((l,k)=>{MK['lista-'+k]=()=>l.it.map((it,i)=>({type:'self',ins:'<span class="hz">根据中文或英文提示，写出拼音或汉字。</span> '+(it.k==='py'?'Digite o pinyin (com tons).':'Escreva os caracteres e digite o pinyin.'),
+  prompt:`<div class="qpt" style="font-size:24px"><span style="color:var(--muted)">${i+1}.</span> <span${/\p{Script=Han}/u.test(it.q)?' class="hz"':''}>${esc(it.q)}</span></div>`,canvas:it.k==='hz'?Math.min(4,[...it.h.split(' / ')[0]].filter(isHan).length):0,
+  py:it.h.split(' / ').map((h,j)=>({h,p:it.p.split(' / ')[j]||it.p})),hz:it.k==='hz'&&[...it.h.split(' / ')[0]].filter(isHan).length<=4?it.h.split(' / ')[0]:null,
   answer:`<div class="ans">${it.h.split(' / ').map((h,j)=>tones(h,it.p.split(' / ')[j]||'')).join(' / ')}</div><div class="ansp">${tonePy(it.p)}</div>`,sum:`${esc(it.q)} → <span class="zh">${esc(it.h)}</span> ${esc(it.p)}`}))});
 TRADUCAO.forEach((set,k)=>{MK['trad-'+k]=()=>set.it.map(it=>set.dir==='zh'
   ?{type:'self',ins:'<span class="hz">翻译句子。</span> Traduza para o português.',prompt:zhLine(it.q,it.p),answer:`<div class="ansp">${esc(it.h)}</div><div class="kbd">${esc(it.d)}</div>`,sum:`${esc(it.q)} → ${esc(it.h)}`}
@@ -608,16 +609,138 @@ function renderMC(it,body,fbx,done){
   body.onclick=e=>{const b=e.target.closest('.opt');if(b)choose(+b.dataset.i)};
   RUN.pick=i=>{if(i<it.opts.length)choose(i)};
 }
+/* ===== conferência automática: pinyin digitado e hanzi traço a traço ===== */
+const TONE_V={a:'āáǎà',e:'ēéěè',i:'īíǐì',o:'ōóǒò',u:'ūúǔù','ü':'ǖǘǚǜ'};
+const MARK_OF={};Object.entries(TONE_V).forEach(([v,cs])=>[...cs].forEach((c,k)=>{MARK_OF[c]=[v,k+1];MARK_OF[c.toUpperCase()]=[v,k+1]}));
+function markSyl(s,t){
+  if(!(t>=1&&t<=4))return s;
+  const low=s.toLowerCase();let i=low.indexOf('a');if(i<0)i=low.indexOf('e');if(i<0&&low.includes('ou'))i=low.indexOf('o');
+  if(i<0)for(let k=low.length-1;k>=0;k--)if('iouü'.includes(low[k])){i=k;break}
+  if(i<0)return s;const m=TONE_V[low[i]][t-1];
+  return s.slice(0,i)+(s[i]!==low[i]?m.toUpperCase():m)+s.slice(i+1);
+}
+/* "hao3" vira "hǎo" enquanto a pessoa digita; v e u: viram ü */
+function toneDigits(str){
+  return String(str).replace(/u:/g,'ü').replace(/U:/g,'Ü').replace(/v/g,'ü').replace(/V/g,'Ü').replace(/([A-Za-zÀ-ɏ]+)([0-5])/g,(m,run,d)=>{
+    const sp=sylSpans(run);if(!sp.length)return m;const last=sp[sp.length-1];
+    if(last.i+last.s.length!==run.length||[...last.s].some(c=>MARK_OF[c]))return m;
+    return run.slice(0,last.i)+markSyl(last.s,+d);
+  });
+}
+function liveTone(inp){
+  const v=inp.value,c=inp.selectionStart??v.length,nv=toneDigits(v);if(nv===v)return;
+  const nc=toneDigits(v.slice(0,c)).length;inp.value=nv;try{inp.setSelectionRange(nc,nc)}catch(e){}
+}
+function pyTokens(str){
+  str=toneDigits(String(str).normalize('NFC'));let base='';const tn=[];
+  for(const ch of str){
+    if(MARK_OF[ch]){base+=MARK_OF[ch][0];tn.push(MARK_OF[ch][1])}
+    else if(/[a-zü]/i.test(ch)){base+=ch.toLowerCase();tn.push(0)}
+  }
+  return {base,tn};
+}
+function cmpPy(user,exp,hz){
+  const U=pyTokens(user),E=pyTokens(exp);
+  if(U.base!==E.base)return {ok:false,score:0,msg:U.base.replace(/ü/g,'u')===E.base.replace(/ü/g,'u')?'faltou o ü (em lǜ, nǚ digite v: lv4, nv3).':'as letras não batem com a resposta.'};
+  const sy=sylSpans(String(exp).normalize('NFC'));let pos=0;
+  const rg=sy.map(x=>{const b=pyTokens(x.s).base;const r=[pos,pos+b.length,sylTone(x.s),x.s];pos+=b.length;return r});
+  if(pos!==E.base.length){const same=U.tn.every((t,i)=>t===E.tn[i]);return same?{ok:true,score:1,notes:[]}:{ok:false,score:.5,msg:'algum tom está diferente.'}}
+  let hzs=hz?[...hz].filter(isHan):[];if(hzs.length!==rg.length)hzs=hzs.filter(c=>c!=='儿');if(hzs.length!==rg.length)hzs=[];
+  const bad=[],notes=[];
+  rg.forEach(([a,b,te,syl],i)=>{
+    const ut=U.tn.slice(a,b).find(t=>t>0)||0;if(ut===te)return;
+    const ch=hzs[i]||'';
+    if((ch==='一'&&[1,2,4].includes(ut)&&[1,2,4].includes(te))||(ch==='不'&&[2,4].includes(ut)&&[2,4].includes(te))){notes.push(`${ch} muda de tom conforme a sílaba seguinte: aqui é ${syl}.`);return}
+    if(te===0&&ut){notes.push(`${syl} é tom neutro, mas o tom cheio também se ouve.`);return}
+    bad.push(`${E.base.slice(a,b)}: ${ut?`você pôs ${ut}º tom`:'faltou o tom'}, é ${te?te+'º':'neutro'} (${syl})`);
+  });
+  return bad.length?{ok:false,score:.5,msg:'tom errado em '+bad.join('; ')+'.'}:{ok:true,score:1,notes};
+}
+function checkPinyin(user,variants){
+  let best=null;
+  for(const v of variants){const r=cmpPy(user,v.p,v.h);if(r.ok)return r;if(!best||r.score>best.score)best=r}
+  return best||{ok:false,msg:''};
+}
+function hwReady(){ensureHW();return new Promise(res=>{const t0=Date.now();(function w(){if(HWS==='ready')return res(true);if(HWS==='fail'||Date.now()-t0>15000)return res(false);setTimeout(w,120)})()})}
+let CHK=null;
+function chkEl(){
+  let el=$('chk');if(el)return el;
+  el=document.createElement('div');el.className='pad';el.id='chk';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Conferir o hanzi');
+  el.innerHTML=`<div class="pad-top"><div class="pad-info"><div class="chk-t">Conferir o hanzi</div><div class="pad-py">Escreva traço por traço, na ordem certa. Traço que não confere some; depois de 3 erros no mesmo traço aparece a dica.</div></div><button type="button" class="xbtn" id="chk-close" aria-label="Fechar">✕</button></div>
+  <div class="pad-bar"><span id="chk-pos"></span><span class="spacer"></span><span id="chk-st" class="chk-st" role="status" aria-live="polite"></span></div>
+  <div class="pad-area"><div class="pad-box" id="chk-box"></div></div>
+  <div class="pad-acts"><button type="button" class="btn small ghost" id="chk-redo">Recomeçar este</button><button type="button" class="btn small ghost" id="chk-skip">Pular</button></div>`;
+  document.body.appendChild(el);return el;
+}
+function checkHanzi(chars){
+  return new Promise(resolve=>{
+    const el=chkEl(),box=$('chk-box'),st=$('chk-st'),res=[];let k=0,hinted=false,fim=false;
+    const finish=v=>{if(fim)return;fim=true;el.hidden=true;document.body.style.overflow='';box.innerHTML='';CHK=null;resolve(v)};
+    CHK={close:()=>finish(null)};
+    el.hidden=false;document.body.style.overflow='hidden';box.innerHTML='';st.textContent='Carregando os traços…';st.className='chk-st';$('chk-pos').textContent='';
+    $('chk-close').onclick=()=>finish(null);
+    $('chk-skip').onclick=()=>{res.push({c:chars[k],skip:true});k++;start()};
+    $('chk-redo').onclick=()=>start();
+    const area=el.querySelector('.pad-area');
+    const start=()=>{
+      if(fim)return;if(k>=chars.length)return summary();
+      hinted=false;const sz=Math.max(200,Math.floor(Math.min(area.clientWidth,area.clientHeight,560)));
+      box.style.width=box.style.height=sz+'px';box.innerHTML=GRID_SVG+'<div class="chk-hw"></div>';
+      $('chk-pos').textContent=chars.length>1?`Caractere ${k+1} de ${chars.length}`:'';st.textContent='';st.className='chk-st';
+      const wr=HanziWriter.create(box.querySelector('.chk-hw'),chars[k],{width:sz,height:sz,padding:Math.round(sz*.06),showCharacter:false,showOutline:false,
+        strokeColor:cssVar('--ink'),drawingColor:cssVar('--gold'),highlightColor:cssVar('--gold'),drawingWidth:Math.max(10,Math.round(sz/18)),
+        charDataLoader:(ch,ok,bad)=>{STROKES[ch]?ok(STROKES[ch]):bad(new Error('sem dados'))}});
+      wr.quiz({showHintAfterMisses:3,leniency:1.3,
+        onCorrectStroke:d=>{st.textContent=`Traço ${d.strokeNum+1} ✓`;st.className='chk-st ok'},
+        onMistake:d=>{if(d.mistakesOnStroke>=3)hinted=true;st.textContent=d.mistakesOnStroke>=3?'Siga a dica que pisca.':'Esse traço não confere. Tente de novo.';st.className='chk-st bad'},
+        onComplete:sum=>{res.push({c:chars[k],m:sum.totalMistakes,hint:hinted});k++;st.textContent='Pronto ✓';st.className='chk-st ok';setTimeout(start,650)}});
+    };
+    const summary=()=>{
+      if(res.some(r=>r.skip))return finish(null);
+      const det=res.map(r=>r.hint?`${r.c} precisou de dica (${r.m} traços errados)`:r.m===0?`${r.c} perfeito`:`${r.c} com ${r.m} traço${r.m>1?'s':''} errado${r.m>1?'s':''}`);
+      finish({ok:res.every(r=>!r.hint&&r.m<=2),det});
+    };
+    hwReady().then(ok=>{
+      if(fim)return;
+      if(!ok||chars.some(c=>!STROKES||!STROKES[c])){finish(null);toast('Não deu para conferir o hanzi agora (os traços não carregaram). Compare com a resposta.');return}
+      start();
+    });
+  });
+}
 function renderSelf(it,body,fbx,done){
+  const auto=!!(it.py||it.hz);
   body.innerHTML=`${it.canvas?`<div class="minicanvas">${Array.from({length:it.canvas},()=>`<div class="mc">${GRID_SVG}<canvas></canvas></div>`).join('')}</div>`:''}
-    <div class="run-foot" style="justify-content:flex-start"><button type="button" class="btn" data-s="show">Mostrar resposta</button>${it.canvas?'<button type="button" class="btn ghost small" data-s="clear">Apagar</button>':''}</div>`;
+    ${it.py?`<div class="pyin"><label><span>Pinyin</span><input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="ex.: hao3 → hǎo" aria-label="Digite o pinyin com tons"></label><p class="kbd">Digite o número do tom depois da sílaba: <b>hao3</b> vira <b>hǎo</b>, <b>lv4</b> vira <b>lǜ</b>. Tom neutro fica sem número.</p></div>`:''}
+    <div class="run-foot" style="justify-content:flex-start">${auto?'<button type="button" class="btn" data-s="check">Conferir</button>':''}<button type="button" class="btn${auto?' ghost small':''}" data-s="show">Mostrar resposta</button>${it.canvas?'<button type="button" class="btn ghost small" data-s="clear">Apagar</button>':''}</div>
+    ${it.hz?`<p class="kbd" style="margin-top:8px">Em <b>Conferir</b>, o site confere o hanzi traço a traço num quadro grande${it.py?' e corrige o pinyin':''}.</p>`:''}`;
   requestAnimationFrame(()=>body.querySelectorAll('canvas').forEach(setupCanvas));
+  const inp=body.querySelector('.pyin input');let busy=false,checked=false;
+  if(inp){inp.addEventListener('input',()=>liveTone(inp));inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}});if(!COARSE.matches)setTimeout(()=>{try{inp.focus({preventScroll:true})}catch(e){}},50)}
+  const check=async()=>{
+    if(busy||checked)return;const out=[];
+    if(it.py){const v=inp.value.trim();if(!v){toast('Digite o pinyin primeiro.');inp.focus();return}
+      const r=checkPinyin(v,it.py);inp.classList.add(r.ok?'ok':'bad');inp.readOnly=true;
+      out.push({k:'Pinyin',ok:r.ok,txt:r.ok?'certo!'+(r.notes&&r.notes.length?' '+r.notes.join(' '):''):r.msg})}
+    if(it.hz){busy=true;const r=await checkHanzi([...it.hz].filter(isHan));busy=false;
+      out.push(r?{k:'Hanzi',ok:r.ok,txt:(r.ok?'certo! ':'não passou: ')+r.det.join(' · ')+'.'}:{k:'Hanzi',ok:null,txt:'não conferido. Compare seu desenho com a resposta.'})}
+    checked=true;reveal(out);
+  };
+  const reveal=out=>{
+    body.querySelectorAll('[data-s="check"],[data-s="show"]').forEach(b=>b.remove());
+    const anyBad=out.some(o=>o.ok===false),pend=out.some(o=>o.ok===null);
+    const lines=out.length?`<ul class="autoc">${out.map(o=>`<li class="${o.ok===true?'ok':o.ok===false?'bad':'pend'}"><b>${o.k}:</b> ${esc(o.txt)}</li>`).join('')}</ul>`:'';
+    let acts;
+    if(!out.length||(pend&&!anyBad)){acts=`<p class="ins" style="margin-top:12px">${out.length?'Falta o que o site não conferiu: você acertou?':'Você acertou? Seja honesto: tom errado conta como erro.'}</p><div class="selfg"><button type="button" class="btn okb" data-s="ok">Acertei</button><button type="button" class="btn badb" data-s="bad">Errei</button></div>`;RUN.pick=i=>{if(i===0)done(true);if(i===1)done(false)};RUN.next=null}
+    else{acts=`<div class="selfg" style="margin-top:12px"><button type="button" class="btn ${anyBad?'badb':'okb'}" data-s="${anyBad?'bad':'ok'}">Continuar →</button>${anyBad?'<button type="button" class="btn ghost small" data-s="ok">Na verdade acertei</button>':''}</div>`;RUN.pick=null;RUN.next=()=>done(!anyBad)}
+    fbx.innerHTML=`${lines}<div class="reveal">${it.answer}</div>${acts}`;
+  };
   const h=e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
     if(s==='clear')body.querySelectorAll('canvas').forEach(resetCanvas);
-    else if(s==='show'){b.remove();fbx.innerHTML=`<div class="reveal">${it.answer}</div><p class="ins" style="margin-top:12px">Você acertou? Seja honesto: tom errado conta como erro.</p><div class="selfg"><button type="button" class="btn okb" data-s="ok">Acertei</button><button type="button" class="btn badb" data-s="bad">Errei</button></div>`;RUN.next=null;RUN.pick=i=>{if(i===0)done(true);if(i===1)done(false)}}
+    else if(s==='check')check();
+    else if(s==='show'){checked=true;if(inp)inp.readOnly=true;reveal([])}
     else if(s==='ok')done(true);else if(s==='bad')done(false)};
   body.onclick=h;fbx.onclick=h;
-  RUN.next=()=>{const b=body.querySelector('[data-s="show"]');if(b)b.click()};
+  RUN.next=()=>{const b=body.querySelector(auto?'[data-s="check"]':'[data-s="show"]');if(b)b.click()};
 }
 function renderOrder(it,body,fbx,done){
   const chips=shuffle(it.chips.map((c,i)=>({c,i})));let picked=[];
@@ -690,6 +813,7 @@ function shortcut(f){
 /* ================= keyboard ================= */
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,textarea,select'))return;
+  if(CHK){if(e.key==='Escape')CHK.close();return}
   if(PAD){if(e.key==='Escape')closePad();return}
   if(!$('sheet').hidden){if(e.key==='Escape')closeSheet();else if(e.key==='ArrowRight')sheetStep(1);else if(e.key==='ArrowLeft')sheetStep(-1);return}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
