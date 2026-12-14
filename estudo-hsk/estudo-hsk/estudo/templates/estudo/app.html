@@ -22,6 +22,7 @@
       <span class="hi">Olá, <b>{{ user.first_name|default:user.get_username }}</b></span>
       <span class="lvl" title="Sua turma">{{ perfil.get_nivel_display }}</span>
       <span class="sv" id="sync-mini" data-s="busy" role="status"><span>Conectando…</span></span>
+      {% if perfil.conversa %}<a href="{% url 'conversa' %}" class="call-link">📞 Conversa</a>{% endif %}
       <a href="{% url 'conta' %}">Conta</a>
       <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button type="submit">Sair</button></form>
     </div>
@@ -61,6 +62,7 @@
           <button type="button" data-m="escrever" title="Vê o português, escreve o hanzi"><b>Escrever</b><span class="sub">: português → <span class="hz">汉字</span></span></button>
         </div>
         <label class="tog"><input type="checkbox" id="t-tones" checked> Cor por tom</label>
+        <label class="tog"><input type="checkbox" id="t-typy" checked> Digitar o pinyin</label>
         <label class="tog"><input type="checkbox" id="t-auto" checked> Som ao virar</label>
         <label class="tog"><input type="checkbox" class="t-slow"> Áudio devagar</label>
         <span class="legend tones" aria-label="Cores dos tons"><span class="t1">1º ā</span><span class="t2">2º á</span><span class="t3">3º ǎ</span><span class="t4">4º à</span><span class="t0">neutro</span></span>

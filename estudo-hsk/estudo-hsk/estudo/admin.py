@@ -1,12 +1,13 @@
 from django.contrib import admin
 
-from .models import BloqueioLogin, Perfil, Progresso
+from .models import BloqueioLogin, Perfil, Progresso, UsoConversa
 
 
 @admin.register(Perfil)
 class PerfilAdmin(admin.ModelAdmin):
-    list_display = ("user", "nome", "nivel", "criado")
-    list_filter = ("nivel",)
+    list_display = ("user", "nome", "nivel", "conversa", "criado")
+    list_filter = ("nivel", "conversa")
+    list_editable = ("conversa",)
     search_fields = ("user__username", "user__first_name")
 
     @admin.display(description="nome")
@@ -29,3 +30,11 @@ class BloqueioLoginAdmin(admin.ModelAdmin):
     list_display = ("usuario", "falhas", "ultima_falha", "bloqueado_ate")
     search_fields = ("usuario",)
     readonly_fields = ("usuario", "falhas", "ultima_falha", "bloqueado_ate")
+
+
+@admin.register(UsoConversa)
+class UsoConversaAdmin(admin.ModelAdmin):
+    list_display = ("user", "dia", "falas")
+    list_filter = ("dia",)
+    search_fields = ("user__username",)
+    readonly_fields = ("user", "dia", "falas")

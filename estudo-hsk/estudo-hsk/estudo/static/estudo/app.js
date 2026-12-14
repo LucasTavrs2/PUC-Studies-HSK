@@ -57,7 +57,7 @@ function speakDialog(lines,q){if(!hasTTS){speak('');return}speechSynthesis.cance
 /* ================= state & sync ================= */
 const APP=(()=>{try{return JSON.parse(document.getElementById('app-config').textContent)||{}}catch(e){return {}}})();
 const KEY='hsk'+(APP.nivel||'2')+'-u'+(APP.uid||0)+'-v1';
-const S={cards:{},ex:{},plan:{},exam:{d:CURSO.prova,t:0},prefs:{deck:CURSO.deckPadrao,mode:'ler',tones:true,py:true,slow:false,auto:true}};
+const S={cards:{},ex:{},plan:{},exam:{d:CURSO.prova,t:0},prefs:{deck:CURSO.deckPadrao,mode:'ler',tones:true,py:true,slow:false,auto:true,typy:true}};
 function mergeInto(dst,src){
   if(!src||typeof src!=='object')return false;let ch=false;
   for(const k of ['cards','ex','plan']){const a=dst[k],b=src[k];if(!b||typeof b!=='object')continue;
@@ -206,7 +206,7 @@ addEventListener('hashchange',route);
 function go(v){if(location.hash!=='#'+v)location.hash=v;else route()}
 
 /* ================= flashcards ================= */
-let Q=[],cur=null,flipped=false,LIST=[];
+let Q=[],cur=null,flipped=false,LIST=[],pyRes=null;
 function renderDeckChips(){
   $('decks').innerHTML=DECK_CHIPS.map(([k,t])=>{const n=W.filter(deckFilter(k)).length;
     return `<button type="button" class="chip" data-deck="${k}" aria-pressed="${S.prefs.deck===k}">${esc(t)}<small>${n}</small></button>`}).join('');
@@ -219,8 +219,8 @@ function buildQueue(force){
   const fresh=ws.filter(w=>{const c=S.cards[w.h];return !c||!c.s});
   Q=due.concat(fresh);
 }
-function cellsHTML(w){
-  const ta=toneArr(w.h,w.p),chars=[...w.h],n=chars.filter(isHan).length;
+function cellsHTML(w,plain){
+  const ta=plain?null:toneArr(w.h,w.p),chars=[...w.h],n=chars.filter(isHan).length;
   return `<div class="cells${n>3?' long':''}">${chars.map((c,i)=>isHan(c)?`<span class="cell">${GRID_SVG}<span class="${ta&&ta[i]>=0?'t'+ta[i]:''}">${esc(c)}</span></span>`:'').join('')}</div>`;
 }
 function picHTML(w,big){
@@ -236,13 +236,32 @@ function topHTML(w){
 }
 function frontHTML(w){
   const m=S.prefs.mode;let face='';
+  if(m==='ler'&&S.prefs.typy!==false){
+    return topHTML(w)+`<div class="face" style="cursor:default"><p class="prompt">Qual é o pinyin? Digite e confira; o significado vem depois.</p>${cellsHTML(w,true)}
+      <div class="pyin fc-pyin"><input type="text" id="fc-py" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="ex.: hao3 → hǎo" aria-label="Digite o pinyin com tons"></div>
+      <p class="kbd" style="margin-top:8px">Número do tom depois da sílaba: <b>hao3</b> vira <b>hǎo</b>, <b>lv4</b> vira <b>lǜ</b>. Enter confere.</p></div>
+      <div class="acts"><button type="button" class="btn" data-act="pycheck">Conferir</button><button type="button" class="btn ghost small" data-act="flip">Não sei, virar</button></div>`;
+  }
   if(m==='ler')face=`<p class="prompt">O que significa? Diga também o pinyin.</p>${cellsHTML(w)}`;
   else if(m==='ouvir')face=`<p class="prompt">Ouça. Qual é o hanzi e o que significa?</p><button type="button" class="say big" data-act="play" aria-label="Ouvir a palavra">${SPK}</button>`;
   else face=`<p class="prompt">Escreva em hanzi e pinyin (no papel ou na folha de escrita).</p><div class="ptbig">${esc(w.t)}</div>${picHTML(w)}`;
   return topHTML(w)+`<div class="face" data-act="flip" role="button" tabindex="0" aria-label="Virar o cartão">${face}</div><div class="acts"><button type="button" class="btn" data-act="flip">Virar o cartão</button>${m==='escrever'?'<button type="button" class="btn ghost" data-act="write">✍ Folha de escrita</button>':''}</div>`;
 }
+function pyResHTML(r){return r?`<ul class="autoc fc-res"><li class="${r.ok?'ok':'bad'}"><b>Pinyin:</b> ${esc(r.ok?'certo!'+(r.notes&&r.notes.length?' '+r.notes.join(' '):''):r.msg)}</li></ul>`:''}
+function midHTML(w,r){
+  return topHTML(w)+`<div class="face" style="cursor:default">${cellsHTML(w)}<div class="back-py">${tonePy(w.p)}</div>${pyResHTML(r)}<p class="prompt" style="margin-top:14px">E o significado? Pense antes de revelar.</p></div>
+  <div class="acts"><div style="display:flex;gap:8px;justify-content:center;width:100%"><button type="button" class="say" data-act="play" aria-label="Ouvir a palavra">${SPK}</button><button type="button" class="btn" data-act="flip">Ver o significado</button></div></div>`;
+}
+function pyCheck(){
+  const inp=$('fc-py');if(!cur||!inp)return;const v=inp.value.trim();
+  if(!v){toast('Digite o pinyin primeiro (ou toque em "Não sei, virar").');inp.focus();return}
+  pyRes=checkPinyin(v,[{h:cur.h,p:cur.p}]);
+  $('card').innerHTML=midHTML(cur,pyRes);
+  if(S.prefs.auto!==false&&interacted)speak(cur.h);
+  const b=$('card').querySelector('[data-act="flip"]');if(b)b.focus({preventScroll:true});
+}
 function backHTML(w){
-  return topHTML(w)+`<div class="face" style="cursor:default">${cellsHTML(w)}<div class="back-py">${tonePy(w.p)}</div><div class="back-pt">${esc(w.t)}</div>${picHTML(w)}${w.n?`<div class="back-note">${esc(w.n)}</div>`:''}${w.x?exampleHTML(w.x):''}</div>
+  return topHTML(w)+`<div class="face" style="cursor:default">${cellsHTML(w)}<div class="back-py">${tonePy(w.p)}</div>${S.prefs.mode==='ler'?pyResHTML(pyRes):''}<div class="back-pt">${esc(w.t)}</div>${picHTML(w)}${w.n?`<div class="back-note">${esc(w.n)}</div>`:''}${w.x?exampleHTML(w.x):''}</div>
   <div class="acts"><div style="display:flex;gap:8px;justify-content:center;width:100%"><button type="button" class="say" data-act="play" aria-label="Ouvir a palavra">${SPK}</button><button type="button" class="btn ghost small" data-act="write">✍ Folha de escrita</button></div>
   <div class="grade"><button type="button" class="g-bad" data-g="0">Errei<small>tecla 1</small></button><button type="button" class="g-mid" data-g="1">Quase<small>tecla 2</small></button><button type="button" class="g-ok" data-g="2">Acertei<small>tecla 3</small></button></div></div>`;
 }
@@ -253,12 +272,15 @@ function emptyHTML(){
   return `<div class="face" style="cursor:default"><p class="ptbig">Tudo em dia nesta seleção.</p><p class="prompt">${next?'A próxima revisão fica disponível '+rel(next)+'.':''} Você pode revisar de novo agora ou escolher outra lição.</p></div><div class="acts"><button type="button" class="btn" data-act="again">Revisar todas agora</button></div>`;
 }
 function showCard(){
-  flipped=false;cur=Q[0]||null;const el=$('card');
+  flipped=false;pyRes=null;cur=Q[0]||null;const el=$('card');
   if(!cur){el.innerHTML=emptyHTML();return}
   el.innerHTML=frontHTML(cur);
+  const inp=$('fc-py');
+  if(inp){inp.addEventListener('input',()=>liveTone(inp));inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();pyCheck()}});
+    if(!COARSE.matches&&!document.querySelector('.view:not([hidden]) input:focus'))setTimeout(()=>{if($('fc-py')&&!$('v-cartoes').hidden)try{$('fc-py').focus({preventScroll:true})}catch(e){}},30)}
   if(S.prefs.mode==='ouvir'&&interacted)setTimeout(()=>{if(cur&&!flipped)speak(cur.h)},180);
 }
-function flip(){if(!cur||flipped)return;flipped=true;$('card').innerHTML=backHTML(cur);if(S.prefs.mode!=='ouvir'&&S.prefs.auto!==false&&interacted)speak(cur.h)}
+function flip(){if(!cur||flipped)return;flipped=true;$('card').innerHTML=backHTML(cur);if(S.prefs.mode!=='ouvir'&&S.prefs.auto!==false&&interacted&&!pyRes)speak(cur.h)}
 function doGrade(r){
   if(!cur||!flipped)return;const w=cur;gradeCard(w,r);Q.shift();
   if(r===0)Q.splice(Math.min(3,Q.length),0,w);else if(r===1)Q.splice(Math.min(7,Q.length),0,w);
@@ -285,7 +307,7 @@ function renderWordList(){
 function updateDots(){document.querySelectorAll('#wlist .w').forEach(b=>{const w=LIST[+b.dataset.k];const d=b.querySelector('.dot');if(w&&d)d.className='dot '+dotCls(w)})}
 function applyPrefs(){
   document.body.classList.toggle('tones',S.prefs.tones!==false);
-  $('t-tones').checked=S.prefs.tones!==false;$('t-py').checked=S.prefs.py!==false;$('t-auto').checked=S.prefs.auto!==false;
+  $('t-tones').checked=S.prefs.tones!==false;$('t-py').checked=S.prefs.py!==false;$('t-auto').checked=S.prefs.auto!==false;$('t-typy').checked=S.prefs.typy!==false;$('t-typy').closest('label').hidden=S.prefs.mode!=='ler';
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.prefs.mode));
   document.querySelectorAll('.t-slow').forEach(x=>{x.checked=!!S.prefs.slow});
 }
@@ -294,6 +316,7 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(
 $('t-tones').addEventListener('change',e=>{S.prefs.tones=e.target.checked;saveLocal();applyPrefs()});
 $('t-py').addEventListener('change',e=>{S.prefs.py=e.target.checked;saveLocal()});
 $('t-auto').addEventListener('change',e=>{S.prefs.auto=e.target.checked;saveLocal()});
+$('t-typy').addEventListener('change',e=>{S.prefs.typy=e.target.checked;saveLocal();if(!flipped)showCard()});
 document.addEventListener('change',e=>{if(e.target.classList.contains('t-slow')){S.prefs.slow=e.target.checked;saveLocal();applyPrefs()}});
 $('q').addEventListener('input',()=>renderWordList());
 $('wlist').addEventListener('click',e=>{const b=e.target.closest('.w');if(b)openSheet(LIST,+b.dataset.k,false)});
@@ -302,6 +325,7 @@ $('card').addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
   if(act==='play'){if(cur)speak(cur.h);return}
   if(act==='flip')flip();
+  else if(act==='pycheck')pyCheck();
   else if(act==='write'&&cur)openSheet([cur],0,S.prefs.mode==='escrever'&&!flipped);
   else if(act==='again')startDeck(true);
 });

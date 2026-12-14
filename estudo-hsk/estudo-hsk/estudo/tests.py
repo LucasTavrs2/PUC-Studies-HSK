@@ -223,3 +223,101 @@ class ExcluirConta(TestCase):
     def test_cadastro_diz_o_que_e_guardado(self):
         self.client.logout()
         self.assertContains(self.client.get(reverse("cadastro")), "O que guardamos")
+
+
+class Conversa(TestCase):
+    """Ligação com a personagem: só quem foi liberado no /admin, com limite diário e sem gastar API nos testes."""
+
+    def setUp(self):
+        import os
+        self._env = {k: os.environ.get(k) for k in ("CONVERSA_FALSO", "CONVERSA_LIMITE_DIA", "ANTHROPIC_API_KEY")}
+        os.environ["CONVERSA_FALSO"] = "1"
+        os.environ["CONVERSA_LIMITE_DIA"] = "3"
+        os.environ.pop("ANTHROPIC_API_KEY", None)
+        self.u = User.objects.create_user("lucas", password="dumpling88", first_name="Lucas")
+        self.c = Client(enforce_csrf_checks=False)
+        self.c.force_login(self.u)
+
+    def tearDown(self):
+        import os
+        for k, v in self._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def liberar(self):
+        p = Perfil.objects.get_or_create(user=self.u)[0]
+        p.conversa = True
+        p.save()
+
+    def turno(self, **kw):
+        body = {"lang": "zh", "kind": "user", "texto": "我今天去公司", "tema": "dia", "historico": []}
+        body.update(kw)
+        return self.c.post(reverse("conversa_turno"), json.dumps(body), content_type="application/json")
+
+    def test_escondida_para_quem_nao_foi_liberado(self):
+        self.assertEqual(self.c.get(reverse("conversa")).status_code, 404)
+        self.assertEqual(self.turno().status_code, 403)
+        self.assertNotContains(self.c.get(reverse("conta")), "Conversa</a>")
+
+    def test_pagina_e_turno_para_quem_foi_liberado(self):
+        self.liberar()
+        r = self.c.get(reverse("conversa"))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "小雨")
+        d = self.turno(kind="inicio", texto="").json()
+        self.assertTrue(d["fala"])
+        self.assertTrue(d["pinyin"])
+        d = self.turno(historico=[{"r": "ela", "t": "你好！"}]).json()
+        self.assertIn("fatos", d)
+        self.assertEqual(self.turno(lang="en").json()["pinyin"], "")
+
+    def test_limite_diario(self):
+        self.liberar()
+        for _ in range(3):
+            self.assertEqual(self.turno().status_code, 200)
+        r = self.turno()
+        self.assertEqual(r.status_code, 429)
+        self.assertIn("limite", r.json()["erro"])
+
+    def test_pedidos_invalidos(self):
+        self.liberar()
+        self.assertEqual(self.turno(lang="fr").status_code, 400)
+        self.assertEqual(self.turno(texto="").status_code, 400)
+        self.assertEqual(self.turno(kind="hack").status_code, 400)
+
+    def test_perfil_memoria_e_fim(self):
+        self.liberar()
+        r = self.c.post(reverse("conversa_perfil"), json.dumps({"nivel_mandarim": "3", "nivel_ingles": "B1", "sobre_mim": "Gosto de futebol"}), content_type="application/json")
+        self.assertEqual(r.status_code, 200)
+        p = Perfil.objects.get(user=self.u)
+        self.assertEqual((p.nivel_mandarim, p.nivel_ingles, p.sobre_mim), ("3", "B1", "Gosto de futebol"))
+        self.c.post(reverse("conversa_perfil"), json.dumps({"nivel_mandarim": "9"}), content_type="application/json")
+        self.assertEqual(Perfil.objects.get(user=self.u).nivel_mandarim, "3")
+        d = self.c.post(reverse("conversa_fim"), json.dumps({"fatos": ["Tem um gato", "Trabalha com software", "Tem um gato"]}), content_type="application/json").json()
+        self.assertEqual(d["memoria"], ["Tem um gato", "Trabalha com software"])
+        d = self.c.post(reverse("conversa_memoria"), json.dumps({"apagar": 0}), content_type="application/json").json()
+        self.assertEqual(d["memoria"], ["Trabalha com software"])
+        d = self.c.post(reverse("conversa_memoria"), json.dumps({"apagar": "tudo"}), content_type="application/json").json()
+        self.assertEqual(d["memoria"], [])
+
+    def test_sem_chave_da_api_avisa(self):
+        import os
+        self.liberar()
+        os.environ["CONVERSA_FALSO"] = "0"
+        r = self.turno()
+        self.assertEqual(r.status_code, 503)
+        self.assertIn("ANTHROPIC_API_KEY", r.json()["erro"])
+        # a fala que falhou não conta no limite do dia
+        from .models import UsoConversa
+        self.assertEqual(UsoConversa.objects.get(user=self.u).falas, 0)
+
+    def test_mensagens_alternam_papeis(self):
+        from . import ia
+        msgs = ia.montar_mensagens(
+            [{"r": "ela", "t": "你好"}, {"r": "eu", "t": "x", "k": "nao_entendi"}, {"r": "ela", "t": "你好！"}],
+            "user", "我很好", "zh")
+        papeis = [m["role"] for m in msgs]
+        self.assertEqual(papeis, ["user", "assistant", "user", "assistant", "user"])
+        self.assertIn("did not understand", msgs[2]["content"])

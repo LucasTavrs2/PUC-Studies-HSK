@@ -444,3 +444,9 @@ ul.autoc li.bad{background:var(--bad-bg);color:var(--bad)}
 .chk-st.bad{color:var(--bad)}
 #chk .pad-box{border-color:var(--grid)}
 #chk .chk-hw{position:absolute;inset:0}
+
+/* flashcard: digitar o pinyin antes de virar */
+.face .fc-pyin{display:flex;justify-content:center;margin-top:16px}
+.face .fc-pyin input{text-align:center;width:100%;max-width:340px;min-width:0}
+.face ul.fc-res{max-width:460px;margin:12px auto 0;text-align:left}
+.tog[hidden]{display:none}

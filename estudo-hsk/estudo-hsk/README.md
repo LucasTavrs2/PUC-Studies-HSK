@@ -67,10 +67,33 @@ Qualquer mudança que você enviar para o GitHub (`git add . && git commit -m ".
 
 Entre em `https://SEU-SITE.onrender.com/admin/` com o usuário e a senha de administrador.
 
-- **Perfis**: lista de alunos e a turma de cada um.
+- **Perfis**: lista de alunos e a turma de cada um. A coluna **pode usar a conversa** libera a ligação com a personagem (veja abaixo).
+- **Uso da conversa**: quantas falas cada pessoa mandou por dia.
 - **Progressos**: quantas palavras cada um já viu e dominou.
 - **Bloqueios de login**: depois de 10 senhas erradas seguidas, a conta fica bloqueada por 15 minutos (vale também para o /admin). Para liberar alguém antes, apague a linha da pessoa aqui.
 - **Alguém esqueceu a senha?** Em **Usuários**, abra a conta da pessoa e clique em **Reconfigurar senha** (logo abaixo do campo de senha) para criar uma senha nova e passar para ela. O site não manda e-mail.
+
+---
+
+## Conversa com a personagem (IA)
+
+Uma ligação de voz com uma personagem: **小雨 (Xiǎoyǔ)** em mandarim ou **Sam** em inglês. Ela conversa no nível da pessoa (HSK 1 a 4, inglês A1 a C1), pergunta do dia e da vida dela e corrige os erros numa dica abaixo da legenda. Fica em `/conversa/` e **só aparece para quem você liberar**.
+
+Para ligar:
+
+1. No [console da Anthropic](https://console.anthropic.com/), crie uma chave de API (**API Keys**) e defina um limite de gasto mensal (**Limits**).
+2. No Render, em **Environment** do serviço, crie a variável `ANTHROPIC_API_KEY` com a chave. **Nunca** coloque a chave no código: o repositório é público.
+3. No `/admin`, em **Perfis**, marque **pode usar a conversa** nas contas que podem usar (salve com o botão no fim da lista).
+
+Variáveis opcionais no Render:
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `CONVERSA_MODELO` | `claude-haiku-5-5` | Modelo do Claude (o Haiku é o mais barato). |
+| `CONVERSA_LIMITE_DIA` | `300` | Falas por pessoa por dia; protege os créditos. |
+| `CONVERSA_FALSO` | (vazio) | `1` para testar a tela com respostas prontas, sem gastar a API. |
+
+Como funciona: o reconhecimento de voz do navegador transforma a fala em texto (no Chrome, isso passa pelo Google), o servidor manda o texto para a API do Claude e a voz do aparelho lê a resposta. O banco guarda só os níveis, o "sobre você", as lembranças da personagem (a pessoa pode apagar) e um contador de falas por dia; o texto das ligações não é salvo. Funciona melhor no Chrome (celular ou computador) e no Safari do iPhone.
 
 ---
 

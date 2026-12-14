@@ -1,0 +1,119 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Conversa · Estudo HSK</title>
+<meta name="theme-color" content="#0B1B33">
+<link rel="icon" href="{% static 'estudo/icone.svg' %}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Noto+Sans:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;700&display=swap">
+<link rel="stylesheet" href="{% static 'estudo/conversa.css' %}">
+</head>
+<body>
+
+<main class="lobby" id="lobby">
+  <div class="lb-top">
+    <a class="back" href="{{ config.voltar }}">← Estudar</a>
+    <span class="brand"><span class="seal" aria-hidden="true">学</span>Estudo HSK</span>
+  </div>
+  <h1>Conversa</h1>
+  <p class="lede">Ligue para uma personagem e converse em mandarim ou inglês, no seu nível. Ela pergunta do seu dia, da sua vida e do que você gosta, e corrige seus erros com jeito.</p>
+  <p class="fake" id="fake" hidden>Modo de teste: respostas prontas, sem a IA.</p>
+
+  <div class="pick" id="pick" role="radiogroup" aria-label="Com quem você quer falar">
+    <button type="button" class="pc" data-lang="zh" role="radio" aria-checked="false">
+      <span class="pc-av" data-av="zh"></span>
+      <span class="pc-t"><b>小雨 <span class="pc-py">Xiǎoyǔ</span></b><span>Mandarim · mora em Pequim</span></span>
+    </button>
+    <button type="button" class="pc" data-lang="en" role="radio" aria-checked="false">
+      <span class="pc-av" data-av="en"></span>
+      <span class="pc-t"><b>Sam</b><span>Inglês · mora em Toronto</span></span>
+    </button>
+  </div>
+
+  <section class="box">
+    <h2>Seu nível</h2>
+    <div class="nv">
+      <label><span>Mandarim</span><select id="nv-zh"></select></label>
+      <label><span>Inglês</span><select id="nv-en"></select></label>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>Assunto da ligação</h2>
+    <div class="chips" id="temas" role="group" aria-label="Assunto"></div>
+  </section>
+
+  <button type="button" class="ligar" id="ligar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg><span id="ligar-t">Ligar</span></button>
+  <p class="uso" id="uso"></p>
+  <p class="warn" id="nosr" hidden>Este navegador não reconhece voz. Use o Chrome (celular ou computador) ou o Safari no iPhone. Enquanto isso, dá para conversar digitando.</p>
+
+  <section class="box">
+    <h2>Sobre você</h2>
+    <p class="hint">A personagem usa isso para puxar assunto: do que você gosta, trabalho, estudo, família, rotina, planos.</p>
+    <textarea id="sobre" rows="4" maxlength="1500" placeholder="Ex.: Sou do Rio, trabalho com software, faço mestrado na PUC. Gosto de futebol, de cozinhar e de jogar no PC."></textarea>
+    <p class="saved" id="sobre-ok" aria-live="polite"></p>
+  </section>
+
+  <section class="box">
+    <h2>O que ela lembra de você</h2>
+    <p class="hint">No fim de cada ligação, a personagem guarda o que aprendeu sobre você para puxar assunto da próxima vez. Apague o que quiser.</p>
+    <ul class="mem" id="mem"></ul>
+    <button type="button" class="lnk" id="mem-all" hidden>Apagar tudo</button>
+  </section>
+
+  <p class="priv">Como funciona: o reconhecimento de voz do navegador transforma sua fala em texto (no Chrome, isso passa pelo Google) e o texto vai para a IA (Claude, da Anthropic), que responde. O site guarda só seus níveis, o "sobre você" e as lembranças acima; o texto das ligações não fica salvo.</p>
+</main>
+
+<section class="call" id="call" hidden aria-label="Ligação">
+  <div class="c-top">
+    <span class="c-name" id="c-name"></span>
+    <span class="c-time" id="c-time">00:00</span>
+  </div>
+  <div class="c-stage">
+    <div class="c-ring" aria-hidden="true"></div>
+    <div class="c-av" id="c-av"></div>
+  </div>
+  <div class="c-status" id="c-status" role="status" aria-live="polite">Chamando…</div>
+  <div class="c-opts" role="group" aria-label="Legenda">
+    <button type="button" class="opt" data-opt="leg" aria-pressed="true">Legenda</button>
+    <button type="button" class="opt" data-opt="py" aria-pressed="true">Pinyin</button>
+    <button type="button" class="opt" data-opt="tr" aria-pressed="false">Tradução</button>
+  </div>
+  <div class="c-sub" id="c-sub" aria-live="polite"></div>
+  <div class="c-me" id="c-me"></div>
+  <div class="c-tip" id="c-tip" hidden></div>
+  <form class="c-kb" id="c-kb" hidden>
+    <input type="text" id="c-kb-in" autocomplete="off" maxlength="600" aria-label="Escreva sua resposta">
+    <button type="submit" class="kb-send">Enviar</button>
+  </form>
+  <div class="c-bottom">
+  <div class="c-ctrl">
+    <button type="button" class="cb" id="b-help" aria-label="Não entendi: falar de novo mais simples"><span class="cb-i">?</span><small>Não entendi</small></button>
+    <button type="button" class="cb mic" id="b-mic" aria-pressed="false" aria-label="Microfone"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12h-2z"/></svg></button>
+    <button type="button" class="cb" id="b-how" aria-label="Como se diz: fale em português o que você quer dizer"><span class="cb-i">PT</span><small>Como se diz?</small></button>
+  </div>
+  <div class="c-ctrl2">
+    <button type="button" class="lnk2" id="b-kb">⌨ Digitar</button>
+    <button type="button" class="end" id="b-end"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 9c-1.6 0-3.1.3-4.6.7v3.1c0 .4-.2.7-.6.9-1 .5-1.9 1.1-2.7 1.8-.2.2-.4.3-.7.3s-.5-.1-.7-.3L.3 13.1A1 1 0 0 1 0 12.4c0-.3.1-.5.3-.7A16.9 16.9 0 0 1 12 7c4.6 0 8.7 1.8 11.7 4.7.2.2.3.4.3.7s-.1.5-.3.7l-2.4 2.4c-.2.2-.4.3-.7.3s-.5-.1-.7-.3c-.8-.7-1.7-1.3-2.7-1.8-.4-.2-.6-.5-.6-.9V9.7C15.1 9.3 13.6 9 12 9z"/></svg>Encerrar</button>
+  </div>
+  </div>
+</section>
+
+<section class="fimv" id="fimv" hidden aria-label="Resumo da ligação">
+  <h2>Ligação encerrada</h2>
+  <p class="f-res" id="f-res"></p>
+  <div id="f-dicas-box"><h3>Dicas da ligação</h3><ul class="f-dicas" id="f-dicas"></ul></div>
+  <div id="f-fatos-box"><h3>Ela vai lembrar de</h3><ul class="f-fatos" id="f-fatos"></ul></div>
+  <h3>A conversa</h3>
+  <ol class="f-conv" id="f-conv"></ol>
+  <div class="f-acts"><button type="button" class="ligar small" id="f-again">Ligar de novo</button><button type="button" class="lnk" id="f-back">Voltar</button></div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+{{ config|json_script:"cfg" }}
+<script src="{% static 'estudo/conversa.js' %}"></script>
+</body>
+</html>

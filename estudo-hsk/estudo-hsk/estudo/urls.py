@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path, reverse_lazy
 
-from . import views
+from . import conversa, views
 
 urlpatterns = [
     path("", views.inicio, name="inicio"),
@@ -25,4 +25,9 @@ urlpatterns = [
     path("estudar/", views.estudar, name="estudar"),
     path("estudar/hsk<int:codigo>/", views.estudar, name="estudar_nivel"),
     path("api/progresso/<str:codigo>/", views.api_progresso, name="api_progresso"),
+    path("conversa/", conversa.conversa, name="conversa"),
+    path("api/conversa/turno/", conversa.api_turno, name="conversa_turno"),
+    path("api/conversa/perfil/", conversa.api_perfil, name="conversa_perfil"),
+    path("api/conversa/fim/", conversa.api_fim, name="conversa_fim"),
+    path("api/conversa/memoria/", conversa.api_memoria, name="conversa_memoria"),
 ]

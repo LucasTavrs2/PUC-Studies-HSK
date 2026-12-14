@@ -3,6 +3,15 @@ from django.db import models
 
 from .niveis import ESCOLHAS
 
+NIVEIS_MANDARIM = [("1", "HSK 1"), ("2", "HSK 2"), ("3", "HSK 3"), ("4", "HSK 4 ou mais")]
+NIVEIS_INGLES = [
+    ("A1", "A1 · iniciante"),
+    ("A2", "A2 · básico"),
+    ("B1", "B1 · intermediário"),
+    ("B2", "B2 · intermediário avançado"),
+    ("C1", "C1 · avançado"),
+]
+
 
 class Perfil(models.Model):
     user = models.OneToOneField(
@@ -10,6 +19,19 @@ class Perfil(models.Model):
     )
     nivel = models.CharField("turma", max_length=1, choices=ESCOLHAS, default="2")
     criado = models.DateTimeField("criado em", auto_now_add=True)
+
+    # Conversa com a personagem (IA). Só quem tem "conversa" marcado no /admin vê e usa.
+    conversa = models.BooleanField(
+        "pode usar a conversa", default=False,
+        help_text="Libera a ligação com a personagem. Cada fala gasta créditos da API do Claude.",
+    )
+    nivel_mandarim = models.CharField("nível de mandarim", max_length=1, choices=NIVEIS_MANDARIM, default="2")
+    nivel_ingles = models.CharField("nível de inglês", max_length=2, choices=NIVEIS_INGLES, default="A2")
+    sobre_mim = models.TextField("sobre mim (para a conversa)", blank=True, default="")
+    memoria = models.TextField(
+        "o que a personagem lembra", blank=True, default="",
+        help_text="Uma lembrança por linha. A própria pessoa pode apagar na página da conversa.",
+    )
 
     class Meta:
         verbose_name = "perfil"
@@ -68,6 +90,24 @@ class BloqueioLogin(models.Model):
 
     def __str__(self):
         return self.usuario
+
+
+class UsoConversa(models.Model):
+    """Quantas falas a pessoa mandou para a personagem num dia (para o limite diário de gasto)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="usos_conversa", verbose_name="usuário"
+    )
+    dia = models.DateField("dia")
+    falas = models.PositiveIntegerField("falas", default=0)
+
+    class Meta:
+        verbose_name = "uso da conversa"
+        verbose_name_plural = "uso da conversa"
+        constraints = [models.UniqueConstraint(fields=["user", "dia"], name="uso_conversa_unico_por_dia")]
+
+    def __str__(self):
+        return f"{self.user.get_username()} · {self.dia:%d/%m/%Y}"
 
 
 def perfil_de(user):
