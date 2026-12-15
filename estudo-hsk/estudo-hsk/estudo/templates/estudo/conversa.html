@@ -22,16 +22,8 @@
   <p class="lede">Ligue para uma personagem e converse em mandarim ou inglês, no seu nível. Ela pergunta do seu dia, da sua vida e do que você gosta, e corrige seus erros com jeito.</p>
   <p class="fake" id="fake" hidden>Modo de teste: respostas prontas, sem a IA.</p>
 
-  <div class="pick" id="pick" role="radiogroup" aria-label="Com quem você quer falar">
-    <button type="button" class="pc" data-lang="zh" role="radio" aria-checked="false">
-      <span class="pc-av" data-av="zh"></span>
-      <span class="pc-t"><b>小雨 <span class="pc-py">Xiǎoyǔ</span></b><span>Mandarim · mora em Pequim</span></span>
-    </button>
-    <button type="button" class="pc" data-lang="en" role="radio" aria-checked="false">
-      <span class="pc-av" data-av="en"></span>
-      <span class="pc-t"><b>Sam</b><span>Inglês · mora em Toronto</span></span>
-    </button>
-  </div>
+  <div id="pick"></div>
+  <p class="hint pick-nota">Os personagens de gíria (🔒) liberam a partir do HSK 3 no mandarim e do B1 no inglês. A gíria que eles usarem vem explicada na legenda.</p>
 
   <section class="box">
     <h2>Seu nível</h2>
@@ -64,7 +56,7 @@
     <button type="button" class="lnk" id="mem-all" hidden>Apagar tudo</button>
   </section>
 
-  <p class="priv">Como funciona: o reconhecimento de voz do navegador transforma sua fala em texto (no Chrome, isso passa pelo Google) e o texto vai para a IA (Claude, da Anthropic), que responde. O site guarda só seus níveis, o "sobre você" e as lembranças acima; o texto das ligações não fica salvo.</p>
+  <p class="priv">Como funciona: o reconhecimento de voz do navegador transforma sua fala em texto (no Chrome, isso passa pelo Google) e o texto vai para a IA (Claude, da Anthropic), que responde. Com a câmera ligada, a cada fala sua vai junto uma foto pequena da câmera para a personagem poder comentar o que vê; a foto não fica salva no site. O site guarda só seus níveis, o "sobre você" e as lembranças acima; o texto das ligações não fica salvo.</p>
 </main>
 
 <section class="call" id="call" hidden aria-label="Ligação">
@@ -75,6 +67,7 @@
   <div class="c-stage">
     <div class="c-ring" aria-hidden="true"></div>
     <div class="c-av" id="c-av"></div>
+    <div class="selfie" id="selfie-w" hidden><video id="selfie" playsinline muted autoplay aria-label="Sua câmera"></video></div>
   </div>
   <div class="c-status" id="c-status" role="status" aria-live="polite">Chamando…</div>
   <div class="c-opts" role="group" aria-label="Legenda">
@@ -100,6 +93,7 @@
   </div>
   <div class="c-ctrl2">
     <button type="button" class="lnk2" id="b-kb">⌨ Digitar</button>
+    <button type="button" class="lnk2" id="b-cam" aria-pressed="false">📷 Câmera</button>
     <button type="button" class="end" id="b-end"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 9c-1.6 0-3.1.3-4.6.7v3.1c0 .4-.2.7-.6.9-1 .5-1.9 1.1-2.7 1.8-.2.2-.4.3-.7.3s-.5-.1-.7-.3L.3 13.1A1 1 0 0 1 0 12.4c0-.3.1-.5.3-.7A16.9 16.9 0 0 1 12 7c4.6 0 8.7 1.8 11.7 4.7.2.2.3.4.3.7s-.1.5-.3.7l-2.4 2.4c-.2.2-.4.3-.7.3s-.5-.1-.7-.3c-.8-.7-1.7-1.3-2.7-1.8-.4-.2-.6-.5-.6-.9V9.7C15.1 9.3 13.6 9 12 9z"/></svg>Encerrar</button>
   </div>
   </div>
@@ -109,6 +103,7 @@
   <h2>Ligação encerrada</h2>
   <p class="f-res" id="f-res"></p>
   <div id="f-dicas-box"><h3>Dicas da ligação</h3><ul class="f-dicas" id="f-dicas"></ul></div>
+  <div id="f-girias-box" hidden><h3>Gírias que apareceram</h3><ul class="f-girias" id="f-girias"></ul></div>
   <div id="f-fatos-box"><h3>Ela vai lembrar de</h3><ul class="f-fatos" id="f-fatos"></ul></div>
   <h3>A conversa</h3>
   <ol class="f-conv" id="f-conv"></ol>

@@ -265,7 +265,8 @@ class Conversa(TestCase):
         self.liberar()
         r = self.c.get(reverse("conversa"))
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "小雨")
+        self.assertContains(r, '"xiaoyu"')
+        self.assertContains(r, 'id="b-cam"')
         d = self.turno(kind="inicio", texto="").json()
         self.assertTrue(d["fala"])
         self.assertTrue(d["pinyin"])
@@ -321,3 +322,49 @@ class Conversa(TestCase):
         papeis = [m["role"] for m in msgs]
         self.assertEqual(papeis, ["user", "assistant", "user", "assistant", "user"])
         self.assertIn("did not understand", msgs[2]["content"])
+
+    def test_personagens_de_giria_so_a_partir_do_nivel(self):
+        import os
+        os.environ["CONVERSA_LIMITE_DIA"] = "20"
+        self.liberar()
+        # nível padrão: HSK 2 e A2
+        self.assertEqual(self.turno(personagem="tangtang").status_code, 403)
+        self.assertEqual(self.turno(personagem="kai", lang="en").status_code, 403)
+        self.assertEqual(self.turno(personagem="dazhuang").status_code, 200)
+        self.assertEqual(self.turno(personagem="eleanor", lang="en").json()["pinyin"], "")
+        self.assertEqual(self.turno(personagem="batman").status_code, 400)
+        Perfil.objects.filter(user=self.u).update(nivel_mandarim="3", nivel_ingles="B1")
+        d = self.turno(personagem="tangtang").json()
+        self.assertIn("giria", d)
+        self.assertEqual(self.turno(personagem="kai", lang="en").status_code, 200)
+
+    def test_prompt_de_cada_personagem(self):
+        from . import ia
+        for pid, p in ia.PERSONAGENS.items():
+            nivel = "3" if p["lang"] == "zh" else "B1"
+            s = ia.system_fala(pid, nivel, "Lucas", "sábado", "dia", "", "")
+            self.assertIn(p["quem"][:20], s)
+            self.assertNotIn("Video:", s)
+        s = ia.system_fala("sam", "A2", "Lucas", "sábado", "dia", "", "", com_camera=True)
+        self.assertIn("Never comment on body", s)
+
+    def test_foto_da_camera(self):
+        import base64
+        self.liberar()
+        jpeg = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0\x00\x10JFIF\x00" + b"\x00" * 40 + b"\xff\xd9").decode()
+        d = self.turno(kind="inicio", texto="", imagem=jpeg, camera=True).json()
+        self.assertIn("看到你", d["fala"])
+        png = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\n").decode()
+        self.assertEqual(self.turno(imagem=png).status_code, 400)
+        self.assertEqual(self.turno(imagem="data:image/jpeg;base64,@@@").status_code, 400)
+        self.assertEqual(self.turno(imagem="data:image/jpeg;base64," + base64.b64encode(b"GIF89a").decode()).status_code, 400)
+        self.assertEqual(self.turno(imagem="data:image/jpeg;base64," + "A" * 700_000).status_code, 400)
+
+    def test_foto_vai_so_na_ultima_mensagem(self):
+        from . import ia
+        msgs = ia.montar_mensagens([{"r": "ela", "t": "你好"}], "user", "我很好", "zh", "QUJD")
+        self.assertIsInstance(msgs[0]["content"], str)
+        bloco = msgs[-1]["content"]
+        self.assertEqual(bloco[0]["type"], "image")
+        self.assertEqual(bloco[0]["source"]["data"], "QUJD")
+        self.assertIn("我很好", bloco[1]["text"])

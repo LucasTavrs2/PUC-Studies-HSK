@@ -77,7 +77,18 @@ Entre em `https://SEU-SITE.onrender.com/admin/` com o usuário e a senha de admi
 
 ## Conversa com a personagem (IA)
 
-Uma ligação de voz com uma personagem: **小雨 (Xiǎoyǔ)** em mandarim ou **Sam** em inglês. Ela conversa no nível da pessoa (HSK 1 a 4, inglês A1 a C1), pergunta do dia e da vida dela e corrige os erros numa dica abaixo da legenda. Fica em `/conversa/` e **só aparece para quem você liberar**.
+Uma ligação de voz (ou de vídeo) com uma personagem. Ela conversa no nível da pessoa (HSK 1 a 4, inglês A1 a C1), pergunta do dia e da vida dela e corrige os erros numa dica abaixo da legenda. Fica em `/conversa/` e **só aparece para quem você liberar**.
+
+| Mandarim | Inglês |
+|---|---|
+| 小雨 Xiǎoyǔ: calorosa e curiosa, Pequim | Sam: tranquilo e curioso, Toronto |
+| 大壮 Dàzhuàng: brincalhão do nordeste (Harbin); expressões do nordeste só a partir do HSK 3 | Jack: surfista brincalhão de Sydney; gírias australianas só a partir do B1 |
+| 王老师 Wáng lǎoshī: professor aposentado, sério e formal | Eleanor: diretora financeira em Londres, séria e formal |
+| 糖糖 Tángtang: gamer de Xangai cheia de gíria da internet (liberada a partir do HSK 3) | Kai: skatista de Londres cheio de gíria (liberado a partir do B1) |
+
+Toda gíria que a personagem usa aparece explicada em português na legenda e no resumo da ligação. As personagens ficam em `estudo/ia.py` (texto da personalidade) e `estudo/static/estudo/conversa.js` (desenho, voz e tom).
+
+**Câmera (chamada de vídeo):** o botão 📷 Câmera abre a câmera frontal num quadrinho no canto, como no WhatsApp. Com ela ligada, cada fala sua leva junto uma foto pequena (512 px, JPEG) para a personagem comentar de vez em quando o que vê (roupa, boné, o lugar). A foto não é salva no banco; vai só na mensagem daquela fala e não fica no histórico. A personagem foi instruída a nunca comentar corpo, peso, aparência física, idade ou etnia. Cada foto custa poucas centenas de tokens a mais por fala.
 
 Para ligar:
 

@@ -1,5 +1,7 @@
 """Ligação com a personagem (mandarim ou inglês). Só para contas com "conversa" marcado no /admin."""
 
+import base64
+import binascii
 import json
 
 from django.contrib.auth.decorators import login_required
@@ -24,8 +26,8 @@ def _liberado(request):
     return request.user.is_authenticated and perfil_de(request.user).conversa
 
 
-def _json(request):
-    if len(request.body) > 60_000:
+def _json(request, limite=60_000):
+    if len(request.body) > limite:
         raise ValueError("envio grande demais")
     return json.loads(request.body or b"{}")
 
@@ -62,6 +64,7 @@ def conversa(request):
         "uso": _uso_hoje(request.user),
         "limite": ia.limite_dia(),
         "falso": ia.falso(),
+        "personagens": {pid: {"min": p["min"]} for pid, p in ia.PERSONAGENS.items()},
         "voltar": reverse("estudar"),
     }
     return render(request, "estudo/conversa.html", {"config": config})
@@ -72,8 +75,8 @@ def api_turno(request):
     if not _liberado(request):
         return JsonResponse({"erro": "sem acesso à conversa"}, status=403)
     try:
-        d = _json(request)
-        lang = d.get("lang")
+        d = _json(request, limite=600_000)
+        pid = d.get("personagem") or ia.PADRAO.get(d.get("lang"), "")
         kind = d.get("kind") or "user"
         texto = str(d.get("texto") or "").strip()[:MAX_TEXTO]
         tema = str(d.get("tema") or "livre")
@@ -82,12 +85,18 @@ def api_turno(request):
             r, t, k = it.get("r"), str(it.get("t") or "").strip()[:MAX_TEXTO], it.get("k") or "user"
             if r in ("eu", "ela") and t and k in ("user", "nao_entendi", "como_diz"):
                 hist.append({"r": r, "t": t, "k": k})
+        imagem = _imagem(d.get("imagem"))
     except (ValueError, AttributeError, TypeError):
         return JsonResponse({"erro": "pedido inválido"}, status=400)
-    if lang not in ia.PERSONAGENS or kind not in ("inicio", "user", "nao_entendi", "como_diz"):
+    if pid not in ia.PERSONAGENS or kind not in ("inicio", "user", "nao_entendi", "como_diz"):
         return JsonResponse({"erro": "pedido inválido"}, status=400)
     if kind in ("user", "como_diz") and not texto:
         return JsonResponse({"erro": "não ouvi nada"}, status=400)
+    lang = ia.PERSONAGENS[pid]["lang"]
+    perfil = perfil_de(request.user)
+    nivel = perfil.nivel_mandarim if lang == "zh" else perfil.nivel_ingles
+    if not ia.nivel_ok(pid, nivel):
+        return JsonResponse({"erro": "Essa personagem é liberada em níveis mais altos."}, status=403)
 
     # limite diário de falas (protege os créditos da API)
     hoje, limite = timezone.localdate(), ia.limite_dia()
@@ -97,19 +106,20 @@ def api_turno(request):
             return JsonResponse({"erro": f"Você chegou ao limite de {limite} falas por hoje. Amanhã tem mais!"}, status=429)
         UsoConversa.objects.filter(pk=uso.pk).update(falas=F("falas") + 1)
 
-    perfil = perfil_de(request.user)
-    nivel = perfil.nivel_mandarim if lang == "zh" else perfil.nivel_ingles
     agora = timezone.localtime()
     quando = f"{DIAS[agora.weekday()]}, {agora:%d/%m/%Y %H:%M}"
     aluno = request.user.first_name or request.user.get_username()
 
     if ia.falso():
-        r = ia.resposta_falsa(lang, kind, texto, len([h for h in hist if h["r"] == "ela"]))
+        r = ia.resposta_falsa(lang, kind, texto, len([h for h in hist if h["r"] == "ela"]), viu=bool(imagem))
+        if ia.PERSONAGENS[pid]["min"]:
+            r["giria"] = "666 = mandou bem" if lang == "zh" else "innit = né?"
     else:
         try:
             r = ia.chamar(
-                ia.system_fala(lang, nivel, aluno, quando, tema, perfil.sobre_mim, perfil.memoria),
-                ia.montar_mensagens(hist, kind, texto, lang),
+                ia.system_fala(pid, nivel, aluno, quando, tema, perfil.sobre_mim, perfil.memoria,
+                               com_camera=bool(d.get("camera"))),
+                ia.montar_mensagens(hist, kind, texto, lang, imagem),
                 ia.SCHEMA_FALA,
             )
         except ia.IAErro as e:
@@ -124,9 +134,26 @@ def api_turno(request):
         return JsonResponse({"erro": "A personagem ficou sem palavras. Tente de novo."}, status=502)
     return JsonResponse({
         "fala": s("fala"), "pinyin": s("pinyin") if lang == "zh" else "", "traducao": s("traducao"),
-        "correcao": s("correcao", 400), "natural": s("natural", 400), "fatos": fatos,
+        "correcao": s("correcao", 400), "natural": s("natural", 400), "giria": s("giria", 400), "fatos": fatos,
         "uso": _uso_hoje(request.user), "limite": limite,
     })
+
+
+def _imagem(valor):
+    """Foto da câmera frontal: só JPEG em base64, até ~400 KB. Não é salva em lugar nenhum."""
+    if not valor:
+        return None
+    prefixo = "data:image/jpeg;base64,"
+    if not isinstance(valor, str) or not valor.startswith(prefixo) or len(valor) > 560_000:
+        raise ValueError("imagem inválida")
+    dados = valor[len(prefixo):]
+    try:
+        bruto = base64.b64decode(dados, validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError("imagem inválida")
+    if not bruto.startswith(b"\xff\xd8"):
+        raise ValueError("imagem inválida")
+    return dados
 
 
 @require_POST

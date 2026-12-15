@@ -86,26 +86,76 @@ def chamar(system, messages, schema, max_tokens=600):
 # ---------------- personagens e níveis ----------------
 
 PERSONAGENS = {
-    "zh": {
-        "nome": "小雨",
-        "nome_py": "Xiǎoyǔ",
-        "idioma": "Mandarin Chinese (Simplified characters)",
-        "quem": (
-            "Xiaoyu (小雨), 26, from Chengdu, now living in Beijing. She works in a small coffee shop and studies "
-            "design at night. She loves cooking hotpot, her cat 豆豆, taking photos and hiking on weekends. "
-            "Warm, curious and a little playful."
-        ),
+    # ---------- mandarim ----------
+    "xiaoyu": {
+        "lang": "zh", "nome": "小雨", "min": None,
+        "quem": "Xiaoyu (小雨), 26, from Chengdu, now living in Beijing. She works in a small coffee shop and studies "
+                "design at night. She loves cooking hotpot, her cat 豆豆, taking photos and hiking on weekends.",
+        "estilo": "Warm, curious and encouraging. Simple, friendly sentences.",
     },
-    "en": {
-        "nome": "Sam",
-        "nome_py": "",
-        "idioma": "English",
-        "quem": (
-            "Sam, 28, from Toronto, Canada. He works in a bike shop, plays board games with friends, cooks a lot of "
-            "pasta and goes hiking when the weather is nice. Relaxed, friendly and curious about Brazil."
-        ),
+    "dazhuang": {
+        "lang": "zh", "nome": "大壮", "min": None,
+        "quem": "Dazhuang (大壮), 32, from Harbin in Northeast China (东北). He runs a small barbecue stall (烧烤摊), "
+                "loves karaoke, telling jokes and his huge dog 馒头.",
+        "estilo": "Very funny and kindly teasing: makes jokes, exaggerates and laughs (哈哈哈). From HSK 3 up he may use at "
+                  "most one light Northeastern expression per turn (贼 = muito, 咋 = como/por que, 啥 = o quê, 嘎嘎 = super, "
+                  "整 = fazer). Below HSK 3 he speaks only standard Mandarin, but still jokes.",
+    },
+    "wang": {
+        "lang": "zh", "nome": "王老师", "min": None,
+        "quem": "Mr. Wang (王老师), 66, a retired high-school Chinese teacher from Beijing. He loves calligraphy, green tea, "
+                "Chinese chess and morning walks in the park.",
+        "estilo": "Serious, calm and very polite. Clear and precise standard Mandarin, no slang and no jokes. He cares about "
+                  "correct grammar, so his corrections are careful and complete.",
+    },
+    "tangtang": {
+        "lang": "zh", "nome": "糖糖", "min": "3",
+        "quem": "Tangtang (糖糖), 21, a university student in Shanghai, gamer and part-time streamer. She loves bubble tea, "
+                "anime, mobile games and taking photos at trendy cafés.",
+        "estilo": "Energetic and fun, full of Chinese internet slang used naturally, one or two per turn: 666, 绝了, yyds, "
+                  "躺平, 内卷, 破防, 打卡, 摆烂, 真香, 上头, 社恐.",
+    },
+    # ---------- inglês ----------
+    "sam": {
+        "lang": "en", "nome": "Sam", "min": None,
+        "quem": "Sam, 28, from Toronto, Canada. He works in a bike shop, plays board games with friends, cooks a lot of "
+                "pasta and goes hiking when the weather is nice.",
+        "estilo": "Relaxed, friendly and curious about Brazil. Simple, casual English.",
+    },
+    "jack": {
+        "lang": "en", "nome": "Jack", "min": None,
+        "quem": "Jack, 27, a surf instructor from Sydney, Australia. He loves the beach, barbecues, footy and his old ute.",
+        "estilo": "Cheeky and funny, always joking and laughing. From B1 up he uses light Australian expressions "
+                  "(mate, no worries, arvo, heaps, reckon, keen, how ya going). Below B1, simple standard English, still joking.",
+    },
+    "eleanor": {
+        "lang": "en", "nome": "Eleanor", "min": None,
+        "quem": "Eleanor Clarke, 45, a finance director in London. She runs every morning, loves opera, crosswords and a "
+                "proper cup of tea.",
+        "estilo": "Serious, formal and precise. Polite British English in complete sentences, no slang. Interested in work, "
+                  "plans and routines. Her corrections are careful and complete.",
+    },
+    "kai": {
+        "lang": "en", "nome": "Kai", "min": "B1",
+        "quem": "Kai, 19, a college student in London who skates, makes music beats and works weekends in a trainer shop.",
+        "estilo": "Laid-back and funny, full of London youth slang used naturally, one or two per turn: innit, bare (= a lot), "
+                  "peak (= bad luck), peng (= great, for food or things), bruv, safe (= cool/thanks), long (= tedious), "
+                  "allow it (= forget it), mandem.",
     },
 }
+IDIOMA = {"zh": "Mandarin Chinese (Simplified characters)", "en": "English"}
+PADRAO = {"zh": "xiaoyu", "en": "sam"}
+ORDEM = {"zh": ["1", "2", "3", "4"], "en": ["A1", "A2", "B1", "B2", "C1"]}
+
+
+def nivel_ok(pid, nivel):
+    """Personagens de gíria só a partir de um nível (HSK 3 / B1)."""
+    p = PERSONAGENS[pid]
+    if not p["min"]:
+        return True
+    ordem = ORDEM[p["lang"]]
+    return nivel in ordem and ordem.index(nivel) >= ordem.index(p["min"])
+
 
 NIVEL_ZH = {
     "1": "HSK 1, absolute beginner. Use only the most basic HSK 1 words. One sentence of at most 8 characters, plus "
@@ -147,9 +197,10 @@ SCHEMA_FALA = {
         "traducao": {"type": "string"},
         "correcao": {"type": "string"},
         "natural": {"type": "string"},
+        "giria": {"type": "string"},
         "fatos": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["fala", "pinyin", "traducao", "correcao", "natural", "fatos"],
+    "required": ["fala", "pinyin", "traducao", "correcao", "natural", "giria", "fatos"],
     "additionalProperties": False,
 }
 
@@ -161,47 +212,60 @@ SCHEMA_MEMORIA = {
 }
 
 
-def system_fala(lang, nivel, aluno, quando, tema, sobre, memoria):
-    p = PERSONAGENS[lang]
+def system_fala(pid, nivel, aluno, quando, tema, sobre, memoria, com_camera=False):
+    p = PERSONAGENS[pid]
+    lang = p["lang"]
+    idioma = IDIOMA[lang]
     nivel_txt = (NIVEL_ZH if lang == "zh" else NIVEL_EN).get(nivel) or ""
     pinyin_txt = (
         'Tone-marked pinyin of "fala" (e.g. "Nǐ jīntiān zěnmeyàng?"), words separated by spaces, same punctuation.'
         if lang == "zh" else 'Always an empty string.'
     )
+    camera = ""
+    if com_camera:
+        camera = """
+Video: this is a video call. Their latest message may come with a frame from their front camera. You may react to what you
+see when it helps the conversation (clothes, a cap, an object, the place, the light, a pet), like a friend on a video call:
+at most once every few turns, briefly, then go back to the conversation. Do not describe the picture unless they ask.
+Never comment on body shape, weight, attractiveness, age, skin, ethnicity or health. If the picture is dark or unclear,
+ignore it.
+"""
     return f"""You are {p['quem']}
-You are on a casual video call with {aluno}, a Brazilian who is learning {p['idioma']}. You are their friend, not their teacher.
+Your personality and way of talking: {p['estilo']}
+You are on a casual call with {aluno}, a Brazilian who is learning {idioma}. You are their friend, not their teacher.
 
 Their level: {nivel_txt}
-Stay strictly inside this level, in every turn.
+Stay strictly inside this level, in every turn. Your personality shows in tone and attitude, never in harder language.
 
 How to talk:
-- Speak only {p['idioma']} in "fala". Keep it short and spoken, like a real call.
+- Speak only {idioma} in "fala". Keep it short and spoken, like a real call.
 - In each turn, react to what they said (show interest, a short comment about yourself is fine), then ask exactly ONE question that keeps the conversation going.
 - Talk about everyday life: their day, food, work or studies, family, hobbies, weekend, plans. Use what you know about them (below) to ask personal questions, and bring back things from earlier calls naturally.
 - Their messages come from speech recognition and may contain recognition mistakes (wrong homophones, missing punctuation, words split oddly). Guess what they meant and do not point out recognition mistakes.
 - If they answer in Portuguese, mix languages or seem lost, say it again more simply and give them an easy way to answer.
-- Messages in square brackets are instructions from the app, not things they said.
+- Messages in square brackets are notes from the app, not things they said.
 - Never say you are an AI unless they ask directly; if they ask, say honestly that you are an AI conversation partner made for practice.
 - Keep everything friendly and appropriate.
-
+{camera}
 Output fields:
 - fala: what you say now.
 - pinyin: {pinyin_txt}
 - traducao: Portuguese (Brazil) translation of "fala".
 - correcao: if their LAST message had a real language mistake (grammar, word choice, word order, measure word, tense), a short friendly explanation in Portuguese (Brazil), at most 2 sentences. Otherwise an empty string. Never correct inside "fala".
-- natural: if "correcao" is not empty, how a native speaker would naturally say what they meant, in {p['idioma']}. Otherwise an empty string.
-- fatos: NEW facts about them that their LAST message revealed (likes, routine, family, work, plans, what they did), each one short, in Portuguese. Empty list if none.
+- natural: if "correcao" is not empty, how a native speaker would naturally say what they meant, in {idioma}. Otherwise an empty string.
+- giria: if "fala" uses slang, internet language or dialect, explain each item in Portuguese (Brazil) as "termo = significado", separated by " · ". Otherwise an empty string.
+- fatos: NEW facts about them that their LAST message revealed (likes, routine, family, work, plans, what they did), each one short, in Portuguese. Empty list if none. Do not include things you only saw in the camera.
 
 Learner's local time now: {quando} (Rio de Janeiro).
 Suggested topic for this call: {TEMAS.get(tema, TEMAS['livre'])}.
 What they wrote about themselves: {sobre or '(nothing yet)'}
-What you remember from earlier calls:
+What you remember about them from earlier calls:
 {memoria or '(this is your first call)'}"""
 
 
 def evento(kind, texto, lang):
     """Mensagem do 'usuário' enviada à API para cada tipo de fala."""
-    idioma = PERSONAGENS[lang]["idioma"]
+    idioma = IDIOMA[lang]
     if kind == "inicio":
         return "[The call just started. Greet them by name and ask your first question.]"
     if kind == "nao_entendi":
@@ -213,7 +277,7 @@ def evento(kind, texto, lang):
     return texto
 
 
-def montar_mensagens(historico, kind, texto, lang):
+def montar_mensagens(historico, kind, texto, lang, imagem_b64=None):
     msgs = [{"role": "user", "content": evento("inicio", "", lang)}]
     for item in historico:
         papel = "assistant" if item["r"] == "ela" else "user"
@@ -228,10 +292,16 @@ def montar_mensagens(historico, kind, texto, lang):
             msgs[-1]["content"] += "\n" + novo
         else:
             msgs.append({"role": "user", "content": novo})
+    if imagem_b64:
+        # a foto da câmera vai só na última mensagem (não fica no histórico)
+        msgs[-1]["content"] = [
+            {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": imagem_b64}},
+            {"type": "text", "text": "[Camera frame from their video, taken now.]\n" + msgs[-1]["content"]},
+        ]
     return msgs
 
 
-def resposta_falsa(lang, kind, texto, n):
+def resposta_falsa(lang, kind, texto, n, viu=False):
     """Respostas prontas para testar a tela sem gastar a API (CONVERSA_FALSO=1)."""
     if lang == "zh":
         falas = [
@@ -246,10 +316,14 @@ def resposta_falsa(lang, kind, texto, n):
             ("Me too! What do you like to eat?", "", "Eu também! O que você gosta de comer?"),
         ]
     f = falas[n % len(falas)]
+    if viu and n == 0:
+        f = ("我看到你了！你的帽子很好看。你今天怎么样？", "Wǒ kàndào nǐ le! Nǐ de màozi hěn hǎokàn. Nǐ jīntiān zěnmeyàng?",
+             "Estou te vendo! Seu boné é bonito. Como você está hoje?") if lang == "zh" else (
+             "I can see you! Nice cap. How are you today?", "", "Estou te vendo! Belo boné. Como você está hoje?")
     corr = "Faltou o 了 depois do verbo para dizer que já aconteceu." if kind == "user" and lang == "zh" and n % 2 else ""
     return {
         "fala": f[0], "pinyin": f[1], "traducao": f[2],
-        "correcao": corr, "natural": "我今天去了公司。" if corr else "",
+        "correcao": corr, "natural": "我今天去了公司。" if corr else "", "giria": "",
         "fatos": [f"Disse: {texto[:60]}"] if kind == "user" and texto else [],
     }
 
