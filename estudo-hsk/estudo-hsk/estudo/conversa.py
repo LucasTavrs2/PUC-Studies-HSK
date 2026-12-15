@@ -7,14 +7,14 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import F
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
-from . import ia
+from . import ia, voz
 from .models import NIVEIS_INGLES, NIVEIS_MANDARIM, UsoConversa, perfil_de
 
 MAX_TEXTO = 600
@@ -51,6 +51,7 @@ def conversa(request):
         "nome": request.user.first_name or request.user.get_username(),
         "api": {
             "turno": reverse("conversa_turno"),
+            "voz": reverse("conversa_voz"),
             "perfil": reverse("conversa_perfil"),
             "fim": reverse("conversa_fim"),
             "memoria": reverse("conversa_memoria"),
@@ -64,6 +65,7 @@ def conversa(request):
         "uso": _uso_hoje(request.user),
         "limite": ia.limite_dia(),
         "falso": ia.falso(),
+        "voz": voz.configurada(),
         "personagens": {pid: {"min": p["min"]} for pid, p in ia.PERSONAGENS.items()},
         "voltar": reverse("estudar"),
     }
@@ -214,3 +216,40 @@ def api_memoria(request):
     perfil.memoria = "\n".join(linhas)
     perfil.save(update_fields=["memoria"])
     return JsonResponse({"memoria": linhas})
+
+
+@require_POST
+def api_voz(request):
+    """Áudio (MP3) de uma fala da personagem, com a voz neural dela."""
+    if not _liberado(request):
+        return JsonResponse({"erro": "sem acesso à conversa"}, status=403)
+    try:
+        d = _json(request)
+        pid = d.get("personagem")
+        texto = str(d.get("texto") or "").strip()[:MAX_TEXTO]
+        devagar = bool(d.get("devagar"))
+    except (ValueError, AttributeError, TypeError):
+        return JsonResponse({"erro": "pedido inválido"}, status=400)
+    if pid not in voz.VOZES or not texto:
+        return JsonResponse({"erro": "pedido inválido"}, status=400)
+    if not voz.configurada():
+        return JsonResponse({"erro": "voz neural não configurada"}, status=503)
+    perfil = perfil_de(request.user)
+    nivel = perfil.nivel_mandarim if ia.PERSONAGENS[pid]["lang"] == "zh" else perfil.nivel_ingles
+    if not ia.nivel_ok(pid, nivel):
+        return JsonResponse({"erro": "Essa personagem é liberada em níveis mais altos."}, status=403)
+
+    hoje, limite, n = timezone.localdate(), voz.limite_dia(), len(texto)
+    with transaction.atomic():
+        uso, _ = UsoConversa.objects.select_for_update().get_or_create(user=request.user, dia=hoje)
+        if uso.voz_caracteres + n > limite:
+            return JsonResponse({"erro": "limite de voz do dia"}, status=429)
+        UsoConversa.objects.filter(pk=uso.pk).update(voz_caracteres=F("voz_caracteres") + n)
+    try:
+        audio = voz.sintetizar(pid, texto, nivel, devagar)
+    except ia.IAErro as e:
+        UsoConversa.objects.filter(user=request.user, dia=hoje).update(voz_caracteres=F("voz_caracteres") - n)
+        return JsonResponse({"erro": e.msg}, status=e.status)
+    resp = HttpResponse(audio, content_type="audio/mpeg")
+    resp["Cache-Control"] = "private, max-age=3600"
+    return resp

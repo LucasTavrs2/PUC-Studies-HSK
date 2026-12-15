@@ -74,21 +74,21 @@ function avatar(p,id){
 
 /* ---------- elenco ---------- */
 const CHARS={
-  xiaoyu:{bg:'radial-gradient(circle at 50% 35%,#FFE9C9 0%,#F4C98E 70%)',lang:'zh',nome:'小雨',py:'Xiǎoyǔ',desc:'Calorosa e curiosa · Pequim',min:null,pitch:1.05,rate:1,vozes:['zh-CN'],sexo:'f',
+  xiaoyu:{pref:/Xiaoxiao|Huihui|Ting-?Ting|Mei-?Jia/i,bg:'radial-gradient(circle at 50% 35%,#FFE9C9 0%,#F4C98E 70%)',lang:'zh',nome:'小雨',py:'Xiǎoyǔ',desc:'Calorosa e curiosa · Pequim',min:null,pitch:1.05,rate:1,vozes:['zh-CN'],sexo:'f',
     av:{pele:'#F6D8C1',sombra:'#EBC3A6',cabelo:'#1F1A22',estilo:'coque',roupa:'decote',cor:'#C93A41',brincos:'#E6B24A',bochechas:'#F2A1A0',nariz:'#D7A487',labio:'#B4454D',boca:'#7E2733'}},
-  dazhuang:{bg:'radial-gradient(circle at 50% 35%,#FFE2C2 0%,#F2A66B 70%)',lang:'zh',nome:'大壮',py:'Dàzhuàng',desc:'Brincalhão do nordeste · Harbin',min:null,pitch:.78,rate:.97,vozes:['zh-CN'],sexo:'m',
+  dazhuang:{pref:/Yunjian|Yunxi|Kangkang|Li-?mu/i,bg:'radial-gradient(circle at 50% 35%,#FFE2C2 0%,#F2A66B 70%)',lang:'zh',nome:'大壮',py:'Dàzhuàng',desc:'Brincalhão do nordeste · Harbin',min:null,pitch:.78,rate:.97,vozes:['zh-CN'],sexo:'m',
     av:{pele:'#EFC7A2',sombra:'#DDAF88',cabelo:'#1B1714',estilo:'raspado',roupa:'camiseta',cor:'#E0782E',sobrancelha:5,bochechas:'#E8957F',barba:'rala',nariz:'#C98F70',labio:'#9A4038',boca:'#5E2026'}},
-  wang:{bg:'radial-gradient(circle at 50% 35%,#E9F0E3 0%,#B9CBA8 70%)',lang:'zh',nome:'王老师',py:'Wáng lǎoshī',desc:'Professor aposentado, sério · Pequim',min:null,pitch:.82,rate:.92,vozes:['zh-CN'],sexo:'m',
+  wang:{pref:/Yunyang|Yunze|Kangkang|Li-?mu/i,bg:'radial-gradient(circle at 50% 35%,#E9F0E3 0%,#B9CBA8 70%)',lang:'zh',nome:'王老师',py:'Wáng lǎoshī',desc:'Professor aposentado, sério · Pequim',min:null,pitch:.82,rate:.92,vozes:['zh-CN'],sexo:'m',
     av:{pele:'#EDCDB0',sombra:'#DDB696',cabelo:'#BDBDBD',estilo:'grisalho',roupa:'cardigan',cor:'#7A5C40',oculos:'#3B3B3B',sobrancelhaCor:'#8F8F8F',sobrancelha:3.5,nariz:'#C59273',labio:'#94504B',boca:'#5E2026'}},
-  tangtang:{bg:'radial-gradient(circle at 50% 35%,#FBE3F4 0%,#D6B4F2 70%)',lang:'zh',nome:'糖糖',py:'Tángtang',desc:'Gamer de Xangai, cheia de gíria',min:'3',pitch:1.22,rate:1.05,vozes:['zh-CN'],sexo:'f',
+  tangtang:{pref:/Xiaoyi|Yaoyao|Xiaomeng|Shan-?Shan/i,bg:'radial-gradient(circle at 50% 35%,#FBE3F4 0%,#D6B4F2 70%)',lang:'zh',nome:'糖糖',py:'Tángtang',desc:'Gamer de Xangai, cheia de gíria',min:'3',pitch:1.22,rate:1.05,vozes:['zh-CN'],sexo:'f',
     av:{pele:'#F7DCC8',sombra:'#ECC6AC',cabelo:'#C58BE0',estilo:'liso',roupa:'moletom',cor:'#6C55D8',fones:'#2B2B3A',bochechas:'#F59AB8',nariz:'#D9A68A',labio:'#C2456A',boca:'#7A2440'}},
-  sam:{bg:'radial-gradient(circle at 50% 35%,#E1F1E6 0%,#A9D3B6 70%)',lang:'en',nome:'Sam',py:'',desc:'Tranquilo e curioso · Toronto',min:null,pitch:.9,rate:1,vozes:['en-US','en-CA'],sexo:'m',
+  sam:{pref:/Liam|Guy|Christopher|Eric|David|Alex\b/i,bg:'radial-gradient(circle at 50% 35%,#E1F1E6 0%,#A9D3B6 70%)',lang:'en',nome:'Sam',py:'',desc:'Tranquilo e curioso · Toronto',min:null,pitch:.9,rate:1,vozes:['en-US','en-CA'],sexo:'m',
     av:{pele:'#CC9468',sombra:'#C48B60',cabelo:'#3A281D',estilo:'cacheado',roupa:'moletom',cor:'#2E7A59',barba:'cheia',sobrancelha:4.5,sobrancelhaCor:'#2A1D15',olhos:'#1E1712',nariz:'#A9734C',labio:'#7A3B2C',boca:'#5A2023'}},
-  jack:{bg:'radial-gradient(circle at 50% 35%,#D8F4F6 0%,#86D2DA 70%)',lang:'en',nome:'Jack',py:'',desc:'Surfista brincalhão · Sydney',min:null,pitch:.95,rate:1.02,vozes:['en-AU','en-GB','en-US'],sexo:'m',
+  jack:{pref:/William|Darren|Ken\b|Lee\b/i,bg:'radial-gradient(circle at 50% 35%,#D8F4F6 0%,#86D2DA 70%)',lang:'en',nome:'Jack',py:'',desc:'Surfista brincalhão · Sydney',min:null,pitch:.95,rate:1.02,vozes:['en-AU','en-GB','en-US'],sexo:'m',
     av:{pele:'#E9B98E',sombra:'#DCA77A',cabelo:'#E0B055',estilo:'ondulado',roupa:'camiseta',cor:'#2A9FA6',barba:'rala',sobrancelhaCor:'#B88A3A',sobrancelha:3.5,olhos:'#2C4A6B',nariz:'#C08660',labio:'#A04A3E',boca:'#5E2026'}},
-  eleanor:{bg:'radial-gradient(circle at 50% 35%,#E6E9F2 0%,#AEB8D2 70%)',lang:'en',nome:'Eleanor',py:'',desc:'Diretora financeira, séria · Londres',min:null,pitch:1,rate:.95,vozes:['en-GB','en-US'],sexo:'f',
+  eleanor:{pref:/Sonia|Libby|Hazel|Kate\b|Serena|UK English Female/i,bg:'radial-gradient(circle at 50% 35%,#E6E9F2 0%,#AEB8D2 70%)',lang:'en',nome:'Eleanor',py:'',desc:'Diretora financeira, séria · Londres',min:null,pitch:1,rate:.95,vozes:['en-GB','en-US'],sexo:'f',
     av:{pele:'#8A5A3C',sombra:'#7A4E33',cabelo:'#17110E',estilo:'natural',roupa:'blazer',cor:'#22304D',brincos:'#E6C76A',sobrancelhaCor:'#1A120E',olhos:'#1A120E',nariz:'#6A432B',labio:'#6E2E2A',boca:'#3E1518'}},
-  kai:{bg:'radial-gradient(circle at 50% 35%,#F4E1DE 0%,#D99A92 70%)',lang:'en',nome:'Kai',py:'',desc:'Skatista de Londres, cheio de gíria',min:'B1',pitch:1,rate:1.05,vozes:['en-GB','en-US'],sexo:'m',
+  kai:{pref:/Thomas|Ryan|Elliot|Alfie|George|Daniel|Arthur|Oliver|UK English Male/i,bg:'radial-gradient(circle at 50% 35%,#F4E1DE 0%,#D99A92 70%)',lang:'en',nome:'Kai',py:'',desc:'Skatista de Londres, cheio de gíria',min:'B1',pitch:1,rate:1.05,vozes:['en-GB','en-US'],sexo:'m',
     av:{pele:'#D9A983',sombra:'#CC9A72',cabelo:'#231A15',estilo:'bone',roupa:'jaqueta',cor:'#1E1E22',bone:'#C23A3A',sobrancelha:4,sobrancelhaCor:'#1E1611',nariz:'#B07B58',labio:'#8E4036',boca:'#55201F'}},
 };
 const AV={};for(const id in CHARS)AV[id]=avatar(CHARS[id].av,CHARS[id].nome);
@@ -167,13 +167,14 @@ const VF=/female|feminin|女|Samantha|Karen|Moira|Tessa|Serena|Kate|Martha|Cathe
 function voiceFor(id){
   const c=CHARS[id],isF=v=>VF.test(v.name),isM=v=>!isF(v)&&VM.test(v.name);
   const want=c.sexo==='m'?isM:isF,other=c.sexo==='m'?isF:isM,good=v=>/Google|Natural|Premium|Enhanced|Neural|Online/i.test(v.name);
-  for(const tag of c.vozes){
-    const re=new RegExp('^'+tag.replace('-','[-_]'),'i'),vs=VOICES.filter(v=>re.test(v.lang));
-    const v=vs.find(v=>want(v)&&good(v))||vs.find(want)||vs.find(v=>!other(v)&&good(v))||vs.find(v=>!other(v));
-    if(v)return v;
-  }
-  for(const tag of c.vozes){const re=new RegExp('^'+tag.replace('-','[-_]'),'i'),v=VOICES.find(v=>re.test(v.lang));if(v)return v}
-  const base=c.lang==='zh'?/^zh/i:/^en/i;return VOICES.find(v=>base.test(v.lang)&&!/HK|TW|yue/i.test(v.lang))||null;
+  const base=c.lang==='zh'?(v=>/^zh/i.test(v.lang)&&!/HK|TW|yue/i.test(v.lang)):(v=>/^en/i.test(v.lang));
+  const doTag=tag=>{const re=new RegExp('^'+tag.replace('-','[-_]'),'i');return VOICES.filter(v=>re.test(v.lang))};
+  const p=c.pref&&VOICES.find(v=>base(v)&&c.pref.test(v.name));if(p)return p;
+  for(const tag of c.vozes){const vs=doTag(tag),v=vs.find(v=>want(v)&&good(v))||vs.find(want);if(v)return v}
+  const m=VOICES.find(v=>base(v)&&want(v));if(m)return m;          // ex.: voz masculina britânica para o Sam
+  for(const tag of c.vozes){const vs=doTag(tag),v=vs.find(v=>!other(v)&&good(v))||vs.find(v=>!other(v));if(v)return v}
+  for(const tag of c.vozes){const v=doTag(tag)[0];if(v)return v}
+  return VOICES.find(base)||null;
 }
 function rate(){
   const c=CHARS[call.char];
@@ -187,7 +188,70 @@ function mouth(on){
   if(!av)return;if(!on){av.classList.remove('mo');return}
   const tick=()=>{av.classList.toggle('mo');mouthT=setTimeout(tick,av.classList.contains('mo')?90+Math.random()*90:70+Math.random()*80)};tick();
 }
-function speakLine(text,slow){
+/* ---------- voz neural (Azure, pelo servidor) com a boca seguindo o som; reserva: voz do navegador ---------- */
+let AC=null,AN=null,SRC=null,lipRAF=0;
+const VOZCACHE=new Map();
+function audioUnlock(){
+  if(!C.voz)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const s=AC.createBufferSource();s.buffer=AC.createBuffer(1,1,22050);s.connect(AC.destination);s.start(0);
+    if(!AN){AN=AC.createAnalyser();AN.fftSize=512;AN.connect(AC.destination)}
+  }catch(e){AC=null}
+}
+async function vozBuffer(text,slow){
+  const k=call.char+'|'+(slow?1:0)+'|'+text;
+  if(VOZCACHE.has(k))return VOZCACHE.get(k);
+  let r;
+  try{r=await fetch(C.api.voz,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({personagem:call.char,texto:text,devagar:!!slow})})}
+  catch(e){const x=new Error('sem conexão');x.status=0;throw x}
+  if(!r.ok){const x=new Error('voz '+r.status);x.status=r.status;throw x}
+  const buf=await AC.decodeAudioData(await r.arrayBuffer());
+  VOZCACHE.set(k,buf);if(VOZCACHE.size>10)VOZCACHE.delete(VOZCACHE.keys().next().value);
+  return buf;
+}
+function lipStart(){
+  const av=document.querySelector('#c-av .av');if(!av||!AN)return;
+  const d=new Uint8Array(AN.fftSize);let open=false,pico=4;
+  // limiar relativo ao volume da própria voz: abre nas sílabas, fecha nas pausas
+  const f=()=>{AN.getByteTimeDomainData(d);let q=0;for(let i=0;i<d.length;i++){const x=d[i]-128;q+=x*x}const rms=Math.sqrt(q/d.length);
+    pico=Math.max(rms,pico*.995);
+    if(!open&&rms>Math.max(1.5,pico*.45))open=true;else if(open&&rms<pico*.22)open=false;
+    av.classList.toggle('mo',open);lipRAF=requestAnimationFrame(f)};
+  f();
+}
+function lipStop(){cancelAnimationFrame(lipRAF);lipRAF=0;const av=document.querySelector('#c-av .av');if(av)av.classList.remove('mo')}
+function tocar(buf){
+  return new Promise(res=>{
+    if(AC.state==='suspended')AC.resume();
+    const s=AC.createBufferSource();s.buffer=buf;s.connect(AN);SRC=s;
+    let fim=false;
+    const acabou=()=>{if(fim)return;fim=true;clearTimeout(tm);lipStop();if(SRC===s)SRC=null;res()};
+    const tm=setTimeout(acabou,buf.duration*1000+1500);
+    s.onended=acabou;call.speakDone=acabou;setState('speaking');lipStart();s.start(0);
+  });
+}
+async function speakLine(text,slow){
+  if(!text||!call)return;
+  const id=call.fala=(call.fala||0)+1;
+  if(C.voz&&AC&&!call.semVoz){
+    setState('speaking');
+    try{
+      const buf=await vozBuffer(text,slow);
+      if(!call||call.ended||call.fala!==id)return;   // interrompida enquanto baixava
+      call.vozFalhas=0;
+      return await tocar(buf);
+    }catch(e){
+      if(!call||call.ended||call.fala!==id)return;
+      // sem voz neural nesta ligação (cota, chave, fora do ar): segue com a do navegador
+      call.vozFalhas=(call.vozFalhas||0)+1;
+      if([403,429,503].includes(e.status)||call.vozFalhas>=2)call.semVoz=true;
+    }
+  }
+  return speakBrowser(text,slow);
+}
+function speakBrowser(text,slow){
   return new Promise(res=>{
     if(!hasTTS||!text){res();return}
     try{speechSynthesis.cancel()}catch(e){}
@@ -201,7 +265,7 @@ function speakLine(text,slow){
     call.speakDone=acabou;setState('speaking');mouth(true);speechSynthesis.speak(u);
   });
 }
-function cancelSpeech(){if(hasTTS){try{speechSynthesis.cancel()}catch(e){}}mouth(false);if(call&&call.speakDone){const f=call.speakDone;call.speakDone=null;f()}}
+function cancelSpeech(){if(call)call.fala=(call.fala||0)+1;if(SRC){try{SRC.onended=null;SRC.stop()}catch(e){}SRC=null}lipStop();if(hasTTS){try{speechSynthesis.cancel()}catch(e){}}mouth(false);if(call&&call.speakDone){const f=call.speakDone;call.speakDone=null;f()}}
 
 /* ================= ligação ================= */
 let call=null,wake=null;
@@ -222,7 +286,7 @@ function setState(s){
 }
 function fmtTime(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 async function startCall(){
-  unlockTTS();loadVoices();
+  unlockTTS();audioUnlock();loadVoices();
   if(!nivelOk(st.char)){toast('Essa personagem é liberada em níveis mais altos.');return}
   call={char:st.char,lang:CHARS[st.char].lang,hist:[],linhas:[],fatos:[],dicas:[],girias:[],t0:Date.now(),state:'calling',muted:!SR,misses:0,rec:null,ended:false,kbMode:'user',last:null};
   $('lobby').hidden=true;$('fimv').hidden=true;$('call').hidden=false;window.scrollTo(0,0);

@@ -88,6 +88,15 @@ Uma ligação de voz (ou de vídeo) com uma personagem. Ela conversa no nível d
 
 Toda gíria que a personagem usa aparece explicada em português na legenda e no resumo da ligação. As personagens ficam em `estudo/ia.py` (texto da personalidade) e `estudo/static/estudo/conversa.js` (desenho, voz e tom).
 
+**Voz de cada personagem (Azure AI Speech):** cada personagem tem uma voz neural própria da Microsoft. A boca do desenho mexe junto com o som. Sem configurar, o site usa a voz do navegador, que costuma ser a mesma para todos (no Chrome do Windows só existe uma voz em chinês). Para ligar:
+
+1. Crie uma conta grátis em portal.azure.com (pede cartão só para confirmar a identidade).
+2. "Criar um recurso" → procure **Speech** (Azure AI Speech / Fala) → Criar. Região: **East US**. Tipo de preço: **Free F0**.
+3. No recurso, abra **Chaves e Ponto de Extremidade** e copie a **Chave 1** e a **Localização/Região**.
+4. No Render, em Environment, crie `AZURE_SPEECH_KEY` (a chave) e `AZURE_SPEECH_REGION` (ex.: `eastus`).
+
+O plano F0 dá 500 mil caracteres de voz por mês e nunca cobra: se acabar, o site volta para a voz do navegador até o mês seguinte. Cada pessoa tem um limite diário de 8000 caracteres de voz (`CONVERSA_VOZ_LIMITE_DIA`), o que para duas pessoas cabe no grátis. Vozes usadas (em `estudo/voz.py`): 小雨 Xiaoxiao, 大壮 Yunjian, 王老师 Yunze, 糖糖 Xiaoyi, Sam Liam (Canadá), Jack William (Austrália), Eleanor Sonia (Reino Unido), Kai Elliot (Reino Unido). Vai para a Microsoft só o texto que a personagem fala.
+
 **Câmera (chamada de vídeo):** o botão 📷 Câmera abre a câmera frontal num quadrinho no canto, como no WhatsApp. Com ela ligada, cada fala sua leva junto uma foto pequena (512 px, JPEG) para a personagem comentar de vez em quando o que vê (roupa, boné, o lugar). A foto não é salva no banco; vai só na mensagem daquela fala e não fica no histórico. A personagem foi instruída a nunca comentar corpo, peso, aparência física, idade ou etnia. Cada foto custa poucas centenas de tokens a mais por fala.
 
 Para ligar:
@@ -102,6 +111,8 @@ Variáveis opcionais no Render:
 |---|---|---|
 | `CONVERSA_MODELO` | `claude-haiku-5-5` | Modelo do Claude (o Haiku é o mais barato). |
 | `CONVERSA_LIMITE_DIA` | `300` | Falas por pessoa por dia; protege os créditos. |
+| `AZURE_SPEECH_KEY` / `AZURE_SPEECH_REGION` | Voz neural de cada personagem (veja abaixo). Sem elas, usa a voz do navegador |
+| `CONVERSA_VOZ_LIMITE_DIA` | Caracteres de voz por pessoa por dia (padrão 8000) |
 | `CONVERSA_FALSO` | (vazio) | `1` para testar a tela com respostas prontas, sem gastar a API. |
 
 Como funciona: o reconhecimento de voz do navegador transforma a fala em texto (no Chrome, isso passa pelo Google), o servidor manda o texto para a API do Claude e a voz do aparelho lê a resposta. O banco guarda só os níveis, o "sobre você", as lembranças da personagem (a pessoa pode apagar) e um contador de falas por dia; o texto das ligações não é salvo. Funciona melhor no Chrome (celular ou computador) e no Safari do iPhone.

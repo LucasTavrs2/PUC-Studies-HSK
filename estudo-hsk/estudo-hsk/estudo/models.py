@@ -100,6 +100,7 @@ class UsoConversa(models.Model):
     )
     dia = models.DateField("dia")
     falas = models.PositiveIntegerField("falas", default=0)
+    voz_caracteres = models.PositiveIntegerField("caracteres de voz", default=0)
 
     class Meta:
         verbose_name = "uso da conversa"

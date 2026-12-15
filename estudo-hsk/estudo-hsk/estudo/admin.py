@@ -34,7 +34,7 @@ class BloqueioLoginAdmin(admin.ModelAdmin):
 
 @admin.register(UsoConversa)
 class UsoConversaAdmin(admin.ModelAdmin):
-    list_display = ("user", "dia", "falas")
+    list_display = ("user", "dia", "falas", "voz_caracteres")
     list_filter = ("dia",)
     search_fields = ("user__username",)
-    readonly_fields = ("user", "dia", "falas")
+    readonly_fields = ("user", "dia", "falas", "voz_caracteres")

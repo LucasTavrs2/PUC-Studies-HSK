@@ -27,6 +27,7 @@ urlpatterns = [
     path("api/progresso/<str:codigo>/", views.api_progresso, name="api_progresso"),
     path("conversa/", conversa.conversa, name="conversa"),
     path("api/conversa/turno/", conversa.api_turno, name="conversa_turno"),
+    path("api/conversa/voz/", conversa.api_voz, name="conversa_voz"),
     path("api/conversa/perfil/", conversa.api_perfil, name="conversa_perfil"),
     path("api/conversa/fim/", conversa.api_fim, name="conversa_fim"),
     path("api/conversa/memoria/", conversa.api_memoria, name="conversa_memoria"),

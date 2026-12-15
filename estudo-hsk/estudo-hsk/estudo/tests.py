@@ -416,3 +416,93 @@ class Conversa(TestCase):
             r = self.turno()
         self.assertEqual(r.status_code, 502)
         self.assertEqual(UsoConversa.objects.get(user=self.u).falas, 0)
+
+
+class Voz(TestCase):
+    """Voz neural (Azure) de cada personagem, sem chamar o Azure de verdade."""
+
+    def setUp(self):
+        import os
+        self._env = {k: os.environ.get(k) for k in ("AZURE_SPEECH_KEY", "AZURE_SPEECH_REGION", "CONVERSA_VOZ_LIMITE_DIA")}
+        os.environ["AZURE_SPEECH_KEY"] = "teste"
+        os.environ["AZURE_SPEECH_REGION"] = "eastus"
+        os.environ["CONVERSA_VOZ_LIMITE_DIA"] = "40"
+        self.u = User.objects.create_user("lucas", password="dumpling88")
+        p = Perfil.objects.get_or_create(user=self.u)[0]
+        p.conversa = True
+        p.save()
+        self.c = Client()
+        self.c.force_login(self.u)
+
+    def tearDown(self):
+        import os
+        for k, v in self._env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+    def voz(self, **kw):
+        body = {"personagem": "dazhuang", "texto": "哈哈，你好！", "devagar": False}
+        body.update(kw)
+        return self.c.post(reverse("conversa_voz"), json.dumps(body), content_type="application/json")
+
+    def azure(self, *codigos):
+        """Simula o Azure: cada pedido responde com o próximo código (200 = MP3)."""
+        import io
+        import urllib.error
+        from unittest import mock
+        pedidos = []
+
+        def falsa(req, timeout=None):
+            pedidos.append(req)
+            cod = codigos[len(pedidos) - 1]
+            if cod != 200:
+                raise urllib.error.HTTPError(req.full_url, cod, "erro", {}, io.BytesIO(b""))
+            return io.BytesIO(b"ID3mp3falso")
+        return mock.patch("estudo.voz.urllib.request.urlopen", side_effect=falsa), pedidos
+
+    def test_cada_personagem_tem_uma_voz_diferente(self):
+        from . import ia, voz
+        self.assertEqual(set(voz.VOZES), set(ia.PERSONAGENS))
+        self.assertEqual(len({v[0] for v in voz.VOZES.values()}), len(voz.VOZES))
+
+    def test_devolve_mp3_com_a_voz_certa(self):
+        patch, pedidos = self.azure(200)
+        with patch:
+            r = self.voz(texto="你好 <b>&")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Content-Type"], "audio/mpeg")
+        self.assertEqual(r.content, b"ID3mp3falso")
+        corpo = pedidos[0].data.decode()
+        self.assertIn('name="zh-CN-YunjianNeural"', corpo)
+        self.assertIn('rate="-20%"', corpo)          # HSK 2: mais devagar
+        self.assertIn("你好 &lt;b&gt;&amp;", corpo)   # texto escapado no SSML
+        self.assertTrue(pedidos[0].full_url.startswith("https://eastus.tts.speech.microsoft.com/"))
+
+    def test_voz_reserva_e_devagar(self):
+        patch, pedidos = self.azure(400, 200)
+        with patch:
+            r = self.voz(personagem="wang", devagar=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("YunzeNeural", pedidos[0].data.decode())
+        self.assertIn("YunyangNeural", pedidos[1].data.decode())
+        self.assertIn('rate="-50%"', pedidos[1].data.decode())
+
+    def test_limite_de_caracteres_e_erros(self):
+        from .models import UsoConversa
+        patch, _ = self.azure(200, 200, 403)
+        with patch:
+            self.assertEqual(self.voz(texto="a" * 30).status_code, 200)
+            self.assertEqual(self.voz(texto="b" * 30).status_code, 429)   # passaria de 40 no dia
+            self.assertEqual(self.voz(texto="c" * 5).status_code, 200)
+            self.assertEqual(self.voz(texto="d" * 3).status_code, 503)    # chave recusada: não conta
+        self.assertEqual(UsoConversa.objects.get(user=self.u).voz_caracteres, 35)
+        self.assertEqual(self.voz(personagem="kai").status_code, 403)          # travado no A2
+        self.assertEqual(self.voz(personagem="batman").status_code, 400)
+
+    def test_sem_azure_configurado(self):
+        import os
+        os.environ.pop("AZURE_SPEECH_KEY")
+        self.assertEqual(self.voz().status_code, 503)
+        self.assertContains(self.c.get(reverse("conversa")), '"voz": false')
