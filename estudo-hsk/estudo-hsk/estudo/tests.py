@@ -368,3 +368,51 @@ class Conversa(TestCase):
         self.assertEqual(bloco[0]["type"], "image")
         self.assertEqual(bloco[0]["source"]["data"], "QUJD")
         self.assertIn("我很好", bloco[1]["text"])
+
+    def _api(self, *respostas):
+        """Simula a API do Claude devolvendo as respostas na ordem."""
+        import io
+        import os
+        from unittest import mock
+        os.environ["CONVERSA_FALSO"] = "0"
+        os.environ["ANTHROPIC_API_KEY"] = "teste"
+        corpos = []
+
+        def falsa(req, timeout=None):
+            corpos.append(json.loads(req.data))
+            return io.BytesIO(json.dumps(respostas[len(corpos) - 1]).encode())
+        return mock.patch("estudo.ia.urllib.request.urlopen", side_effect=falsa), corpos
+
+    def test_ia_recusou_personagem_desconversa(self):
+        self.liberar()
+        patch, corpos = self._api({"stop_reason": "refusal", "content": [], "usage": {}})
+        with patch:
+            r = self.turno(texto="algo fora dos limites")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json()["fora"])
+        self.assertIn("不聊", r.json()["fala"])
+
+    def test_resposta_cortada_tenta_de_novo(self):
+        self.liberar()
+        ok = {"fala": "Haha, cheeky! How was your day?", "pinyin": "", "traducao": "x", "correcao": "", "natural": "",
+              "giria": "", "fatos": [], "fora": False}
+        patch, corpos = self._api(
+            {"stop_reason": "max_tokens", "content": [{"type": "text", "text": '{"fala": "Haha'}], "usage": {}},
+            {"stop_reason": "end_turn", "content": [{"type": "text", "text": json.dumps(ok)}], "usage": {}})
+        with patch:
+            r = self.turno(personagem="jack", lang="en", texto="your name is crazy, are you a jacket?")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["fala"], ok["fala"])
+        self.assertEqual([c["max_tokens"] for c in corpos], [1500, 3000])
+        self.assertIn("Jokes, swearing and limits", corpos[0]["system"])
+        self.assertIn("cheeky Aussie banter", corpos[0]["system"])
+
+    def test_resposta_quebrada_duas_vezes_da_erro_sem_gastar_o_limite(self):
+        from .models import UsoConversa
+        self.liberar()
+        ruim = {"stop_reason": "max_tokens", "content": [{"type": "text", "text": "{"}], "usage": {}}
+        patch, corpos = self._api(ruim, ruim)
+        with patch:
+            r = self.turno()
+        self.assertEqual(r.status_code, 502)
+        self.assertEqual(UsoConversa.objects.get(user=self.u).falas, 0)

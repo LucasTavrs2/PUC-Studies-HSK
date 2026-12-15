@@ -122,6 +122,9 @@ def api_turno(request):
                 ia.montar_mensagens(hist, kind, texto, lang, imagem),
                 ia.SCHEMA_FALA,
             )
+        except ia.IARecusa:
+            # a IA se recusou: a personagem desconversa em vez de travar a ligação
+            r = ia.fala_recusa(lang)
         except ia.IAErro as e:
             UsoConversa.objects.filter(user=request.user, dia=hoje).update(falas=F("falas") - 1)
             return JsonResponse({"erro": e.msg}, status=e.status)
@@ -135,6 +138,7 @@ def api_turno(request):
     return JsonResponse({
         "fala": s("fala"), "pinyin": s("pinyin") if lang == "zh" else "", "traducao": s("traducao"),
         "correcao": s("correcao", 400), "natural": s("natural", 400), "giria": s("giria", 400), "fatos": fatos,
+        "fora": bool(r.get("fora")),
         "uso": _uso_hoje(request.user), "limite": limite,
     })
 

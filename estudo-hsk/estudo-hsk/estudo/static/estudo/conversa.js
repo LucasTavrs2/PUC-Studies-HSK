@@ -248,7 +248,9 @@ async function send(kind,texto){
   catch(e){call.busy=false;if(!call||call.ended)return;setState('idle');toast(e.message);
     if(kind==='inicio')$('c-status').textContent='Não consegui ligar: '+e.message;return}
   call.busy=false;if(!call||call.ended)return;
-  if(kind!=='inicio')call.hist.push({r:'eu',t:texto||'…',k:kind});
+  // passou do limite: não guarda o que foi dito no histórico (para não contaminar as próximas falas)
+  if(kind!=='inicio')call.hist.push({r:'eu',t:r.fora?'[Something off-limits was said here and you already declined. Do not bring it up again.]':(texto||'…'),k:r.fora?'user':kind});
+  if(r.fora)call.foras=(call.foras||0)+1;
   call.hist.push({r:'ela',t:r.fala});
   call.linhas.push({eu:kind==='user'?texto:kind==='como_diz'?'Como se diz: '+texto:kind==='nao_entendi'?'(Não entendi)':null,ela:r});
   (r.fatos||[]).forEach(f=>{if(!call.fatos.includes(f))call.fatos.push(f)});
@@ -257,7 +259,10 @@ async function send(kind,texto){
   renderUso(r.uso,r.limite);
   call.last=r;showSub();
   await speakLine(r.fala);
-  if(!call||call.ended||call.state!=='speaking')return;
+  if(!call||call.ended)return;
+  // na 3ª vez que passa do limite na mesma ligação, a personagem desliga
+  if(call.foras>=3){toast(CHARS[call.char].nome+' desligou a ligação.');endCall();return}
+  if(call.state!=='speaking')return;
   if(!call.muted&&SR)listen('alvo');else setState('idle');
 }
 function showMe(t,interim){const el=$('c-me');el.textContent=t?(interim?t+'…':t):'';el.classList.toggle('interim',!!interim)}
