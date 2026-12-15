@@ -165,10 +165,13 @@ function setState(s){
   const av=document.querySelector('#c-av .av'),nome=LANG[call.lang].nome;
   if(av){av.classList.toggle('listening',s.startsWith('listening'));av.classList.toggle('thinking',s==='thinking');av.classList.toggle('speaking',s==='speaking')}
   $('call').dataset.state=s;
-  $('b-mic').setAttribute('aria-pressed',s.startsWith('listening'));
+  const ouvindo=s.startsWith('listening');
+  $('b-mic').setAttribute('aria-pressed',ouvindo);
+  $('b-mic').setAttribute('aria-label',ouvindo?'Microfone ligado: toque para enviar o que você falou':'Microfone desligado: toque para falar');
+  $('mic-lbl').textContent=!SR?'Use o teclado':ouvindo?'Toque para enviar':s==='speaking'?'Toque para interromper':s==='thinking'||s==='calling'?'Aguarde…':'Toque para falar';
   $('c-status').textContent={
     calling:'Chamando…',thinking:`${nome} está pensando…`,speaking:`${nome} está falando…`,
-    listening:`Ouvindo… ${LANG[call.lang].falar}`,'listening-pt':'Ouvindo… diga em português o que você quer falar',
+    listening:`Ouvindo… ${LANG[call.lang].falar}. Pode pensar com calma.`,'listening-pt':'Ouvindo… diga em português o que você quer falar',
     idle:SR?'Toque no microfone para falar':'Escreva sua resposta abaixo',
   }[s]||'';
 }
@@ -221,30 +224,67 @@ function showSub(){
 }
 function renderOpts(){document.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',!!st.show[b.dataset.opt]))}
 
-/* ---------- microfone ---------- */
+/* ---------- microfone ----------
+   A pessoa fala o quanto quiser (com pausas para pensar) e toca no microfone para enviar.
+   O reconhecimento do navegador às vezes encerra sozinho no silêncio: aí ele é religado sem perder o que já foi dito. */
+const SEP=()=>call.ouvir&&call.ouvir.modo!=='pt'&&call.lang==='zh'?'':' ';
+function segsText(segs){
+  const out=[];
+  for(const s0 of segs){const s=(s0||'').trim();if(!s)continue;const last=out[out.length-1];
+    if(last&&s.startsWith(last))out[out.length-1]=s;else if(last&&last.startsWith(s))continue;else out.push(s)}
+  return out.join(SEP());
+}
+function juntar(a,b){a=(a||'').trim();b=(b||'').trim();return a&&b?a+SEP()+b:(a||b)}
+function textoOuvido(comInterim){const o=call.ouvir;if(!o)return '';const t=juntar(o.buf,segsText(o.segs));return comInterim?juntar(t,o.interim):t}
+function mostrarOuvido(){const o=call.ouvir;if(!o)return;const t=textoOuvido(true);
+  showMe(t?(o.modo==='pt'?'Como se diz: ':'')+t:'',!!o.interim)}
 function listen(modo){
   if(!SR||!call||call.ended){setState('idle');return}
   stopListening();
-  const rec=new SR();rec.lang=modo==='pt'?'pt-BR':LANG[call.lang].sr;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  let final='';
-  rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)final+=t;else interim+=t}
-    showMe((modo==='pt'?'Como se diz: ':'')+(final+interim),!final)};
+  call.ouvir={modo,buf:'',segs:[],interim:'',ultimo:Date.now(),enviar:false};
+  showMe('',false);setState(modo==='pt'?'listening-pt':'listening');ligarRec();
+}
+function ligarRec(){
+  const o=call.ouvir;if(!o)return;
+  const rec=new SR();rec.lang=o.modo==='pt'?'pt-BR':LANG[call.lang].sr;rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  o.segs=[];o.interim='';
+  rec.onresult=e=>{let interim='';for(let i=0;i<e.results.length;i++){const r=e.results[i],t=r[0].transcript;if(r.isFinal)o.segs[i]=t;else interim+=t}
+    o.interim=interim;o.ultimo=Date.now();mostrarOuvido()};
   rec.onerror=e=>{
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){call.muted=true;toast('O navegador não liberou o microfone. Permita o microfone para este site ou use o teclado.');openKb('user')}
-    else if(e.error==='network')toast('O reconhecimento de voz precisa de internet.');
-    else if(e.error==='language-not-supported'){call.muted=true;toast('Este navegador não reconhece voz nesse idioma. Use o Chrome ou o teclado.');openKb('user')}
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){o.erro=true;call.muted=true;toast('O navegador não liberou o microfone. Permita o microfone para este site ou use o teclado.');openKb('user')}
+    else if(e.error==='network'){o.erro=true;toast('O reconhecimento de voz precisa de internet.')}
+    else if(e.error==='language-not-supported'){o.erro=true;call.muted=true;toast('Este navegador não reconhece voz nesse idioma. Use o Chrome ou o teclado.');openKb('user')}
   };
   rec.onend=()=>{
-    if(!call||call.rec!==rec)return;call.rec=null;const t=final.trim();
-    if(t){call.misses=0;send(modo==='pt'?'como_diz':'user',t);return}
-    if(call.ended||call.muted||!call.state.startsWith('listening'))return;
-    call.misses++;
-    if(modo!=='pt'&&call.misses<3)listen(modo);else{call.misses=0;showMe('',false);setState('idle')}
+    if(!call||call.rec!==rec)return;call.rec=null;
+    if(call.ouvir!==o)return;
+    o.buf=juntar(o.buf,segsText(o.segs));o.segs=[];
+    if(o.enviar){o.buf=juntar(o.buf,o.interim);o.interim='';return enviarOuvido()}
+    o.interim='';
+    if(call.ended||o.erro){call.ouvir=null;setState('idle');return}
+    if(Date.now()-o.ultimo>120000){call.ouvir=null;call.muted=true;showMe(textoOuvido(false),false);setState('idle');toast('Microfone desligado depois de 2 minutos em silêncio.');return}
+    ligarRec();   // encerrou sozinho no silêncio: continua ouvindo
   };
-  call.rec=rec;setState(modo==='pt'?'listening-pt':'listening');
-  try{rec.start()}catch(e){call.rec=null;setState('idle')}
+  call.rec=rec;
+  try{rec.start()}catch(e){call.rec=null;call.ouvir=null;setState('idle')}
 }
-function stopListening(){if(call&&call.rec){const r=call.rec;call.rec=null;try{r.abort()}catch(e){}}}
+function enviarOuvido(){
+  const o=call.ouvir;if(!o)return;clearTimeout(o.tm);call.ouvir=null;
+  const t=juntar(o.buf,juntar(segsText(o.segs),o.interim)).trim();
+  if(t){call.muted=false;send(o.modo==='pt'?'como_diz':'user',t)}
+  else{call.muted=true;showMe('',false);setState('idle')}
+}
+function terminarDeFalar(){
+  // toque no microfone verde: fecha o reconhecimento (para ele entregar as últimas palavras) e envia
+  const o=call.ouvir;if(!o)return;o.enviar=true;
+  if(call.rec){try{call.rec.stop()}catch(e){}o.tm=setTimeout(()=>{if(call&&call.ouvir===o){stopListening(true);enviarOuvido()}},1500)}
+  else enviarOuvido();
+}
+function stopListening(manterTexto){
+  if(!call)return;
+  if(call.rec){const r=call.rec;call.rec=null;try{r.abort()}catch(e){}}
+  if(!manterTexto)call.ouvir=null;
+}
 
 /* ---------- teclado ---------- */
 function openKb(mode){
@@ -277,9 +317,9 @@ function initCall(){
   $('b-mic').addEventListener('click',()=>{
     if(!call||call.ended)return;
     if(!SR){openKb('user');return}
-    if(call.state.startsWith('listening')){call.muted=true;stopListening();showMe('',false);setState('idle');return}
-    if(call.state==='thinking')return;
-    call.muted=false;call.misses=0;cancelSpeech();listen('alvo');
+    if(call.state.startsWith('listening')){terminarDeFalar();return}
+    if(call.state==='thinking'||call.state==='calling')return;
+    call.muted=false;cancelSpeech();listen('alvo');
   });
   $('b-help').addEventListener('click',()=>{if(call&&!call.ended&&call.state!=='thinking'&&call.state!=='calling')send('nao_entendi','')});
   $('b-how').addEventListener('click',()=>{
@@ -298,7 +338,7 @@ function initCall(){
     else if(a==='leg'){st.show.leg=true;LS.set('cv-show',st.show);renderOpts();showSub()}});
   $('f-again').addEventListener('click',startCall);
   $('f-back').addEventListener('click',()=>{$('fimv').hidden=true;$('lobby').hidden=false;call=null;window.scrollTo(0,0)});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&call&&!call.ended&&call.state.startsWith('listening')){call.muted=true;stopListening();setState('idle')}});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&call&&!call.ended&&call.state.startsWith('listening')){call.muted=true;stopListening();showMe('',false);setState('idle')}});
 }
 
 initLobby();initCall();
